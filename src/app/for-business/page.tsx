@@ -56,9 +56,8 @@ export default async function ForBusiness({ searchParams }: PageProps<"/for-busi
               <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
                 {[
                   ["Bank", bankDetails.bank],
-                  ["Account title", bankDetails.title],
+                  ["Name", bankDetails.title],
                   ["Account no.", bankDetails.account],
-                  ["IBAN", bankDetails.iban],
                   ["Amount", `Rs ${chosen.price.toLocaleString()}`],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between py-3">

@@ -22,8 +22,7 @@ export const plans = [
 
 // Bank details shown on the subscribe screen. Replace with the real account.
 export const bankDetails = {
-  bank: "Meezan Bank (placeholder)",
-  title: "FOODGRID (placeholder)",
-  account: "To be provided",
-  iban: "To be provided",
+  bank: "NayaPay",
+  title: "Saad Saleem Hamdani",
+  account: "03332177223",
 };

@@ -29,7 +29,7 @@ function Msg({ s }: { s: State }) {
 export const field =
   "w-full border-b border-line-strong bg-transparent py-2 text-[15px] outline-none focus:border-ink placeholder:text-muted";
 
-export function SponsorForm({ action, campaignId, mealPrice, remaining, bank }: { action: Action; campaignId: string; mealPrice: number; remaining: number; bank: { bank: string; title: string; account: string; iban: string } }) {
+export function SponsorForm({ action, campaignId, mealPrice, remaining, bank }: { action: Action; campaignId: string; mealPrice: number; remaining: number; bank: { bank: string; title: string; account: string } }) {
   const [state, run] = useActionState(action, null);
   const [meals, setMeals] = useState(Math.min(5, remaining));
   return (
@@ -65,8 +65,7 @@ export function SponsorForm({ action, campaignId, mealPrice, remaining, bank }: 
         <dl className="num mt-2 space-y-0.5 text-ink-2">
           <div>{bank.bank}</div>
           <div>{bank.title}</div>
-          <div>Account {bank.account}</div>
-          <div>IBAN {bank.iban}</div>
+          <div>Account number {bank.account}</div>
         </dl>
       </div>
       <input name="reference" required minLength={4} placeholder="Transaction / reference ID" className={field} />
