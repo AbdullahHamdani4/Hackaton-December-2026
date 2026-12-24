@@ -35,7 +35,11 @@ export async function verifyToken(token: string): Promise<SessionUser | null> {
       email,
       name: (t.name as string | undefined) ?? null,
       // Role comes from the server-side allowlist, never from the client.
-      isAdmin: !!email && t.email_verified !== false && adminEmails().includes(email),
+      isAdmin:
+        !!email &&
+        ((t.email_verified !== false && adminEmails().includes(email)) ||
+          // Local testing only: never honoured on Vercel.
+          (!process.env.VERCEL && !!process.env.LOCAL_TEST_ADMIN && email === process.env.LOCAL_TEST_ADMIN.toLowerCase())),
     };
   } catch {
     return null;

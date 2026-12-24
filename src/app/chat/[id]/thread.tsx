@@ -109,7 +109,9 @@ export function ThreadView({ threadId, side, messages }: { threadId: string; sid
   useEffect(() => {
     if (st?.ok) formRef.current?.reset();
   }, [st]);
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [messages.length]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages.length]);
 
   const mine = (m: Message) => m.from === side;
 

@@ -20,7 +20,8 @@ export function ContactBusiness({ slug, name, signedIn }: { slug: string; name: 
   const add = (c: string) => {
     const el = ta.current;
     if (!el) return;
-    el.value = el.value.trim() ? `${el.value.trim()}, ${c}` : `Hi, I need food ${c}`;
+    const cur = el.value.trim().replace(/[.,]+$/, "");
+    el.value = cur ? `${cur}, ${c}` : `Hi, I need food ${c}`;
     el.focus();
   };
 
