@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { getProfile, type Profile } from "./profiles";
 
 // Firebase ID tokens are RS256 JWTs signed by Google. Verifying them needs only
 // the project ID and Google's public keys — the same checks firebase-admin does.
@@ -46,10 +47,27 @@ export async function currentUser(): Promise<SessionUser | null> {
   return token ? verifyToken(token) : null;
 }
 
+export type Account = SessionUser & { profile: Profile | null };
+
+/** Signed-in user plus their FOODGRID profile (null until onboarding is done). */
+export async function currentAccount(): Promise<Account | null> {
+  const u = await currentUser();
+  if (!u) return null;
+  return { ...u, profile: await getProfile(u.uid) };
+}
+
 export async function requireUser(next = "/") {
   const u = await currentUser();
   if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
   return u;
+}
+
+/** Signed in AND onboarded; sends people to finish their profile first. */
+export async function requireAccount(next = "/") {
+  const a = await currentAccount();
+  if (!a) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!a.profile) redirect(`/onboarding?next=${encodeURIComponent(next)}`);
+  return a as Account & { profile: Profile };
 }
 
 export async function requireAdmin() {

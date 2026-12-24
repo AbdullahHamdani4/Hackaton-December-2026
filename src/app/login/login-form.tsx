@@ -36,7 +36,7 @@ export function LoginForm({ next }: { next: string }) {
     if (!u) return;
     const token = await u.getIdToken();
     await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
-    router.replace(next);
+    router.replace(`/onboarding?next=${encodeURIComponent(next)}`);
     router.refresh();
   }
 
