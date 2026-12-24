@@ -27,7 +27,7 @@ export default async function BusinessPage({ params }: PageProps<"/business/[slu
             <Tag>Unclaimed · from public sources</Tag>
             {b.catering && <Tag tone="leaf">Takes bulk / catering orders</Tag>}
           </div>
-          <h1 className="display mt-5 text-6xl md:text-8xl">{b.name}</h1>
+          <h1 className="font-semibold tracking-[-0.03em] mt-5 text-4xl md:text-8xl">{b.name}</h1>
           <p className="mt-4 text-[18px] text-ink-2">{b.specialty}</p>
         </Container>
       </section>
@@ -65,7 +65,7 @@ export default async function BusinessPage({ params }: PageProps<"/business/[slu
         </div>
 
         <aside className="md:col-span-5">
-          <div className="border border-ink bg-card">
+          <div className="card">
             <div className="border-b border-ink px-6 py-4">
               <p className="eyebrow !text-ink">Reputation</p>
             </div>

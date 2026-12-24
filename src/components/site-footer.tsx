@@ -1,47 +1,27 @@
 import Link from "next/link";
 import { Logo } from "./site-header";
 
+const cols = [
+  { t: "Eat", l: [["/discover", "Discover kitchens"], ["/catering", "Plan catering"]] },
+  { t: "Give", l: [["/campaigns", "Sponsor a meal"], ["/rescue", "Food rescue"]] },
+  { t: "Platform", l: [["/for-business", "For kitchens"], ["/login", "Sign in"]] },
+];
+
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-ink bg-ink text-paper">
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
-        <div className="space-y-4">
-          <div className="[&_*]:!text-paper [&_.bg-ink]:!bg-paper">
-            <Logo />
-          </div>
-          <p className="display max-w-xs text-3xl text-paper/90">
-            Every meal counts. Every contribution matters.
-          </p>
+    <footer className="mt-28 bg-ink text-white">
+      <div className="mx-auto grid max-w-[1240px] gap-12 px-5 py-16 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:px-8">
+        <div>
+          <Logo invert />
+          <p className="display mt-6 max-w-xs text-[34px] text-white/90">Every meal counts. Every contribution matters.</p>
         </div>
-        {[
-          {
-            t: "Eat",
-            l: [
-              ["/discover", "Discover food"],
-              ["/catering", "Plan catering"],
-            ],
-          },
-          {
-            t: "Give",
-            l: [
-              ["/campaigns", "Sponsor a meal"],
-              ["/rescue", "Food rescue"],
-            ],
-          },
-          {
-            t: "Platform",
-            l: [
-              ["/for-business", "For business"],
-              ["/admin", "Admin centre"],
-            ],
-          },
-        ].map((c) => (
+        {cols.map((c) => (
           <div key={c.t}>
-            <p className="eyebrow !text-paper/50">{c.t}</p>
-            <ul className="mt-3 space-y-2 text-[14px]">
+            <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-white/40">{c.t}</p>
+            <ul className="mt-4 space-y-2.5 text-[14px]">
               {c.l.map(([h, l]) => (
                 <li key={h}>
-                  <Link href={h} className="link-u text-paper/85 hover:text-paper">
+                  <Link href={h} className="text-white/75 hover:text-white">
                     {l}
                   </Link>
                 </li>
@@ -50,10 +30,10 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <div className="border-t border-paper/15">
-        <p className="mx-auto max-w-[1240px] px-5 py-5 text-[12px] text-paper/50 md:px-8">
-          Hackathon build · Karachi. Business listings are compiled from public sources and marked
-          “Unclaimed” until the owner joins. Payments and contributions are simulated.
+      <div className="border-t border-white/10">
+        <p className="mx-auto max-w-[1240px] px-5 py-6 text-[12px] leading-relaxed text-white/45 md:px-8">
+          Made in Karachi. Listings are compiled from public sources and marked “Unclaimed” until the owner joins. Contributions
+          and payments in this build are simulated. Photography: Unsplash.
         </p>
       </div>
     </footer>

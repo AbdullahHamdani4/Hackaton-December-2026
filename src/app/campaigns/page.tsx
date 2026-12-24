@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
+import { photos } from "@/lib/photos";
 import { campaigns } from "@/lib/store";
-import { Container, PageHead, Tag } from "@/components/ui";
+import { Container, PageHead, Progress, Tag } from "@/components/ui";
 import { ActionForm, field } from "@/components/forms";
 import { createCampaignAction } from "@/app/actions";
 
@@ -28,29 +30,38 @@ export default function Campaigns() {
         Every campaign shows its evidence — and who verified it.
       </PageHead>
       <Container className="mt-10 grid gap-12 md:grid-cols-12">
-        <ul className="divide-y divide-line border-y border-ink md:col-span-8">
-          {list.map((c) => {
+        <ul className="grid gap-5 sm:grid-cols-2 md:col-span-8">
+          {list.map((c, i) => {
             const pct = Math.round((c.fundedMeals / c.targetMeals) * 100);
+            const img = [photos.plates, photos.catering, photos.rescue][i % 3];
             return (
               <li key={c.id}>
-                <Link href={`/campaigns/${c.id}`} className="group block py-7">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Tag tone={c.status === "completed" ? "leaf" : c.status === "pending_verification" ? "line" : "saffron"}>
-                      {statusLabel[c.status]}
-                    </Tag>
-                    <span className="eyebrow">
+                <Link href={`/campaigns/${c.id}`} className="group flex h-full flex-col overflow-hidden rounded-[22px] bg-surface shadow-card lift">
+                  <div className="relative h-40 overflow-hidden bg-canvas-2">
+                    <Image src={img.src} alt="" fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                    <div className="absolute left-4 top-4 flex gap-1.5">
+                      <Tag tone={c.status === "completed" ? "leaf" : c.status === "pending_verification" ? "line" : "saffron"}>{statusLabel[c.status]}</Tag>
+                      <Tag>Demo</Tag>
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col p-6">
+                    <p className="text-[12.5px] text-muted">
                       {c.location} · {new Date(c.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                    </span>
-                    <Tag>Demo</Tag>
+                    </p>
+                    <h2 className="mt-1.5 text-[19px] font-semibold leading-snug tracking-tight group-hover:text-chili transition-colors">{c.title}</h2>
+                    <p className="mt-1.5 text-[13.5px] text-ink-2">
+                      {c.menu} · <span className="num">Rs {c.mealPrice}</span> / meal
+                    </p>
+                    <div className="mt-auto pt-6">
+                      <Progress value={pct} tone={c.status === "completed" ? "leaf" : "saffron"} />
+                      <div className="mt-2 flex justify-between text-[12.5px]">
+                        <span className="num font-medium">
+                          {c.fundedMeals}/{c.targetMeals} meals
+                        </span>
+                        <span className="num text-muted">{pct}%</span>
+                      </div>
+                    </div>
                   </div>
-                  <h2 className="display mt-4 text-4xl group-hover:text-chili transition-colors">{c.title}</h2>
-                  <p className="mt-2 text-[14px] text-ink-2">{c.menu} · Rs {c.mealPrice} per meal</p>
-                  <div className="mt-5 h-1.5 bg-paper-2">
-                    <div className="h-full bg-saffron" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="num mt-2 text-[12px] text-muted">
-                    {c.fundedMeals} of {c.targetMeals} meals funded · {pct}%
-                  </p>
                 </Link>
               </li>
             );
@@ -58,8 +69,8 @@ export default function Campaigns() {
         </ul>
 
         <aside className="md:col-span-4">
-          <div className="border border-ink bg-card p-6">
-            <h2 className="display text-3xl">Start a campaign</h2>
+          <div className="card p-6">
+            <h2 className="font-semibold tracking-[-0.03em] text-2xl">Start a campaign</h2>
             <p className="mt-2 text-[13px] text-muted">Reviewed by FOODGRID before it goes live. No subscription needed.</p>
             <ActionForm action={createCampaignAction} submit="Submit for review" className="mt-6">
               <input name="title" required placeholder="Title — e.g. 100 meals in my father's name" className={field} />

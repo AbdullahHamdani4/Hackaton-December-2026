@@ -24,7 +24,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     return (
       <Container className="py-24">
         <p className="eyebrow">403</p>
-        <h1 className="display mt-4 text-5xl">Admins only.</h1>
+        <h1 className="font-semibold tracking-[-0.03em] mt-4 text-3xl">Admins only.</h1>
         <p className="mt-4 text-[15px] text-ink-2">You&apos;re signed in as {user.email}, which doesn&apos;t have admin access.</p>
       </Container>
     );
@@ -67,7 +67,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       <Container className="py-10 !mx-0 !max-w-none md:!px-10">
         {tab === "overview" && (
           <>
-            <h1 className="display text-5xl">Overview</h1>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Overview</h1>
             <div className="mt-8 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
               {[
                 ["Kitchens listed", businesses.length, "all unclaimed"],
@@ -94,12 +94,12 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         {tab === "payments" && (
           <>
-            <h1 className="display text-5xl">Subscription payments</h1>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Subscription payments</h1>
             <p className="mt-2 text-[14px] text-muted">Bank-transfer submissions. Plans activate only on approval.</p>
             {pays.length === 0 ? (
               <p className="mt-10 text-[15px] text-muted">No submissions yet. Try one from “For business”.</p>
             ) : (
-              <ul className="mt-8 divide-y divide-line border-y border-ink">
+              <ul className="mt-8 divide-y divide-line border-y border-line">
                 {pays.map((p) => (
                   <li key={p.id} className="grid gap-6 py-6 lg:grid-cols-[1fr_200px_auto]">
                     <div>
@@ -154,7 +154,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         {tab === "campaigns" && (
           <>
-            <h1 className="display text-5xl">Community campaigns</h1>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Community campaigns</h1>
             <table className="mt-8 w-full text-left text-[14px]">
               <thead className="border-b border-ink">
                 <tr className="eyebrow">
@@ -199,8 +199,8 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         {tab === "rescue" && (
           <>
-            <h1 className="display text-5xl">Food rescue</h1>
-            <ul className="mt-8 divide-y divide-line border-y border-ink">
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Food rescue</h1>
+            <ul className="mt-8 divide-y divide-line border-y border-line">
               {rescue.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 py-4 text-[14px]">
                   <div>
@@ -229,7 +229,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         {tab === "businesses" && (
           <>
-            <h1 className="display text-5xl">Businesses</h1>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Businesses</h1>
             <table className="mt-8 w-full text-left text-[14px]">
               <thead className="border-b border-ink">
                 <tr className="eyebrow">
@@ -257,11 +257,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         {tab === "audit" && (
           <>
-            <h1 className="display text-5xl">Audit log</h1>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Audit log</h1>
             {auditLog().length === 0 ? (
               <p className="mt-8 text-[15px] text-muted">No admin actions yet.</p>
             ) : (
-              <ul className="num mt-8 divide-y divide-line border-y border-ink text-[13px]">
+              <ul className="num mt-8 divide-y divide-line border-y border-line text-[13px]">
                 {auditLog().map((a) => (
                   <li key={a.id} className="grid gap-2 py-3 md:grid-cols-[180px_140px_160px_1fr]">
                     <span className="text-muted">{new Date(a.at).toLocaleString("en-GB")}</span>

@@ -41,7 +41,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
               {c.location} · {new Date(c.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
             </span>
           </div>
-          <h1 className="display mt-5 text-5xl md:text-7xl">{c.title}</h1>
+          <h1 className="font-semibold tracking-[-0.03em] mt-5 text-3xl md:text-7xl">{c.title}</h1>
           <p className="mt-6 text-[17px] leading-relaxed text-ink-2">{c.purpose}</p>
 
           <dl className="mt-10 grid grid-cols-2 gap-px border border-line bg-line md:grid-cols-4">
@@ -79,7 +79,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
         </div>
 
         <aside className="md:col-span-5">
-          <div className="border border-ink bg-card p-6 shadow-[6px_6px_0_0_var(--ink)]">
+          <div className="card p-6 shadow-lift rounded-[22px]">
             <p className="num text-[44px] leading-none">{c.fundedMeals}</p>
             <p className="mt-1 text-[14px] text-muted">of {c.targetMeals} meals funded</p>
             <div className="mt-4 h-2 bg-paper-2">

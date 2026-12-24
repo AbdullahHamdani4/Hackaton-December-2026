@@ -1,28 +1,38 @@
 @import "tailwindcss";
 
-/* FOODGRID — "market ledger" design system.
-   Warm paper, ink type, ruled grid lines, a single chili accent.
-   Saffron = money/sponsorship, leaf = rescue/impact. */
+/* FOODGRID design system v2
+   Warm canvas + white surfaces, one confident brand red, serif only for
+   editorial moments, Geist for product UI, mono for numbers. */
 :root {
-  --paper: #f3eee4;
-  --paper-2: #ebe4d6;
-  --card: #fbf8f2;
-  --ink: #17140f;
-  --ink-2: #3a342b;
-  --muted: #6e665a;
-  --line: #d8cfbe;
-  --line-strong: #b9ad97;
-  --chili: #c2391b;
-  --chili-ink: #8f2810;
-  --saffron: #e1a234;
-  --leaf: #3e5b33;
-  --leaf-soft: #dfe6d3;
+  --canvas: #f5f1ea;
+  --canvas-2: #ece6db;
+  --surface: #ffffff;
+  --ink: #15120e;
+  --ink-2: #3d362d;
+  --muted: #776e62;
+  --line: #e7dfd2;
+  --line-strong: #cfc4b2;
+  --chili: #d2421f;
+  --chili-ink: #9e2d12;
+  --chili-soft: #fbe7e0;
+  --saffron: #e9a93a;
+  --saffron-soft: #fbefd6;
+  --leaf: #2f5d3a;
+  --leaf-soft: #e1ecdf;
+  --shadow-sm: 0 1px 2px rgb(21 18 14 / 0.05);
+  --shadow-md: 0 1px 2px rgb(21 18 14 / 0.04), 0 12px 32px -16px rgb(21 18 14 / 0.18);
+  --shadow-lg: 0 2px 4px rgb(21 18 14 / 0.04), 0 28px 60px -24px rgb(21 18 14 / 0.28);
 }
 
 @theme inline {
-  --color-paper: var(--paper);
-  --color-paper-2: var(--paper-2);
-  --color-card: var(--card);
+  /* legacy aliases so existing classes keep working */
+  --color-paper: var(--canvas);
+  --color-paper-2: var(--canvas-2);
+  --color-card: var(--surface);
+
+  --color-canvas: var(--canvas);
+  --color-canvas-2: var(--canvas-2);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
@@ -30,22 +40,29 @@
   --color-line-strong: var(--line-strong);
   --color-chili: var(--chili);
   --color-chili-ink: var(--chili-ink);
+  --color-chili-soft: var(--chili-soft);
   --color-saffron: var(--saffron);
+  --color-saffron-soft: var(--saffron-soft);
   --color-leaf: var(--leaf);
   --color-leaf-soft: var(--leaf-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-serif);
+  --shadow-soft: var(--shadow-sm);
+  --shadow-card: var(--shadow-md);
+  --shadow-lift: var(--shadow-lg);
+  --radius-card: 20px;
 }
 
 html {
-  background: var(--paper);
+  background: var(--canvas);
   color: var(--ink);
 }
 
 body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
@@ -53,31 +70,24 @@ body {
   color: var(--ink);
 }
 
-/* Ruled grid backdrop used sparingly (hero, agent) */
-.grid-rule {
-  background-image:
-    linear-gradient(to right, var(--line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
+/* Editorial serif — landing & storytelling only */
 .display {
   font-family: var(--font-serif), Georgia, serif;
   font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 0.95;
+  letter-spacing: -0.015em;
+  line-height: 0.98;
 }
 
 .num {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 .eyebrow {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--muted);
 }
 
@@ -92,7 +102,36 @@ body {
   background-size: 100% 1px;
 }
 
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.lift {
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
 :focus-visible {
   outline: 2px solid var(--chili);
   outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

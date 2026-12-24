@@ -23,7 +23,7 @@ export default function Rescue() {
         deadline is ever offered.
       </PageHead>
       <Container className="mt-10 grid gap-12 md:grid-cols-12">
-        <ul className="divide-y divide-line border-y border-ink md:col-span-8">
+        <ul className="divide-y divide-line border-y border-line md:col-span-8">
           {list.map((r) => (
             <li key={r.id} className="grid gap-5 py-7 md:grid-cols-[1fr_220px]">
               <div>
@@ -33,7 +33,7 @@ export default function Rescue() {
                     {r.kitchen} · {r.area}
                   </span>
                 </div>
-                <h2 className="display mt-3 text-3xl">{r.food}</h2>
+                <h2 className="font-semibold tracking-[-0.03em] mt-3 text-2xl">{r.food}</h2>
                 <p className="mt-2 text-[14px] text-ink-2">
                   <span className="num">{r.quantity}</span> · {storage[r.storage]} · Allergens: {r.allergens}
                 </p>
@@ -53,8 +53,8 @@ export default function Rescue() {
         </ul>
 
         <aside className="md:col-span-4">
-          <div className="border border-ink bg-card p-6">
-            <h2 className="display text-3xl">List surplus food</h2>
+          <div className="card p-6">
+            <h2 className="font-semibold tracking-[-0.03em] text-2xl">List surplus food</h2>
             <p className="mt-2 text-[13px] text-muted">Free for every kitchen. You stay responsible for food safety.</p>
             <ActionForm action={createRescueAction} submit="List for pickup" className="mt-6">
               <input name="kitchen" required placeholder="Kitchen name" className={field} />

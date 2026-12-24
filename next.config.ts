@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+  },
   experimental: {
     // payment screenshots up to 3 MB go through a server action
     serverActions: { bodySizeLimit: "4mb" },

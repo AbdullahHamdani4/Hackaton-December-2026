@@ -50,7 +50,7 @@ export default async function ForBusiness({ searchParams }: PageProps<"/for-busi
           <section id="pay" className="mt-16 grid gap-12 border-t border-ink pt-12 md:grid-cols-12">
             <div className="md:col-span-5">
               <p className="eyebrow">Step 1 · Bank transfer</p>
-              <h2 className="display mt-3 text-4xl">
+              <h2 className="font-semibold tracking-[-0.03em] mt-3 text-2xl">
                 Pay Rs {chosen.price.toLocaleString()} for {chosen.name}
               </h2>
               <dl className="mt-6 divide-y divide-line border-y border-line text-[15px]">
