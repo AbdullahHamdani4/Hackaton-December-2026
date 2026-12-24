@@ -1,12 +1,14 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-// Verifying Firebase ID tokens only needs the project ID (Google's public
-// signing keys are fetched automatically) — no service-account secret required.
-const adminApp = getApps()[0] ?? initializeApp({ projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID });
+// Firebase ID tokens are RS256 JWTs signed by Google. Verifying them needs only
+// the project ID and Google's public keys — the same checks firebase-admin does.
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID!;
+const JWKS = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
+);
 
 export const SESSION_COOKIE = "fg_session";
 
@@ -20,10 +22,15 @@ const adminEmails = () =>
 
 export async function verifyToken(token: string): Promise<SessionUser | null> {
   try {
-    const t = await getAuth(adminApp).verifyIdToken(token);
+    const { payload: t } = await jwtVerify<{ email?: string; email_verified?: boolean; name?: string }>(token, JWKS, {
+      issuer: `https://securetoken.google.com/${projectId}`,
+      audience: projectId,
+      algorithms: ["RS256"],
+    });
+    if (!t.sub) return null;
     const email = t.email?.toLowerCase() ?? null;
     return {
-      uid: t.uid,
+      uid: t.sub,
       email,
       name: (t.name as string | undefined) ?? null,
       // Role comes from the server-side allowlist, never from the client.
