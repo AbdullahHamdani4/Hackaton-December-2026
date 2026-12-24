@@ -16,6 +16,9 @@ import {
 } from "@/lib/store";
 import { checkScreenshot } from "@/lib/payment-check";
 import { plans } from "@/lib/plans";
+import { currentUser, requireAdmin } from "@/lib/auth";
+
+const needLogin = { ok: false, message: "Please sign in first." };
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -32,6 +35,8 @@ export async function sponsorAction(_: unknown, f: FormData) {
 }
 
 export async function createCampaignAction(_: unknown, f: FormData) {
+  const user = await currentUser();
+  if (!user) return needLogin;
   const targetMeals = Number(str(f, "targetMeals"));
   const mealPrice = Number(str(f, "mealPrice"));
   const title = str(f, "title");
@@ -43,7 +48,7 @@ export async function createCampaignAction(_: unknown, f: FormData) {
   const c = createCampaign({
     title,
     purpose: str(f, "purpose"),
-    organizer: str(f, "organizer") || "Anonymous organiser",
+    organizer: str(f, "organizer") || user.name || user.email || "Organiser",
     location: str(f, "location"),
     date,
     menu: str(f, "menu"),
@@ -55,6 +60,7 @@ export async function createCampaignAction(_: unknown, f: FormData) {
 }
 
 export async function requestRescueAction(_: unknown, f: FormData) {
+  if (!(await currentUser())) return needLogin;
   try {
     requestRescue(str(f, "id"), str(f, "org"));
     revalidatePath("/rescue");
@@ -65,6 +71,7 @@ export async function requestRescueAction(_: unknown, f: FormData) {
 }
 
 export async function createRescueAction(_: unknown, f: FormData) {
+  if (!(await currentUser())) return needLogin;
   try {
     const hours = Number(str(f, "hours"));
     if (!(hours > 0 && hours <= 12)) throw new Error("Collection window must be 1–12 hours.");
@@ -89,6 +96,7 @@ export async function createRescueAction(_: unknown, f: FormData) {
 const MAX_BYTES = 3 * 1024 * 1024;
 
 export async function submitPaymentAction(_: unknown, f: FormData) {
+  if (!(await currentUser())) return needLogin;
   const plan = plans.find((p) => p.id === str(f, "plan"));
   if (!plan || plan.price === 0) return { ok: false, message: "Choose a paid plan." };
   const business = str(f, "business");
@@ -117,20 +125,23 @@ export async function submitPaymentAction(_: unknown, f: FormData) {
   return { ok: true, message: "Submitted. An admin will verify your payment shortly — your plan activates only after approval." };
 }
 
-// ---- Admin (demo: single super-admin, no login yet) ----
+// ---- Admin: every action re-checks the admin role on the server ----
 
 export async function decidePaymentAction(f: FormData) {
-  decidePayment(str(f, "id"), str(f, "decision") === "approve" ? "approved" : "rejected", "demo-admin", str(f, "reason") || undefined);
+  const admin = await requireAdmin();
+  decidePayment(str(f, "id"), str(f, "decision") === "approve" ? "approved" : "rejected", admin.email ?? admin.uid, str(f, "reason") || undefined);
   revalidatePath("/admin");
 }
 
 export async function campaignStatusAction(f: FormData) {
-  setCampaignStatus(str(f, "id"), str(f, "status") as CampaignStatus, "demo-admin");
+  const admin = await requireAdmin();
+  setCampaignStatus(str(f, "id"), str(f, "status") as CampaignStatus, admin.email ?? admin.uid);
   revalidatePath("/admin");
   revalidatePath("/campaigns");
 }
 
 export async function rescueStatusAction(f: FormData) {
+  await requireAdmin();
   setRescueStatus(str(f, "id"), str(f, "status") as "approved" | "collected");
   revalidatePath("/rescue");
   revalidatePath("/admin");

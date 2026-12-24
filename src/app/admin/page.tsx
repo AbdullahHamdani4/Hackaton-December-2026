@@ -2,6 +2,7 @@ import Link from "next/link";
 import { businesses } from "@/lib/businesses";
 import { allContributions, auditLog, campaigns, payments, rescueListings } from "@/lib/store";
 import { Container, Tag } from "@/components/ui";
+import { requireUser } from "@/lib/auth";
 import { campaignStatusAction, decidePaymentAction, rescueStatusAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,16 @@ const tabs = [
 const btn = "rounded-full border border-ink px-3 py-1 text-[12px] hover:bg-ink hover:text-paper transition-colors";
 
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
+  const user = await requireUser("/admin");
+  if (!user.isAdmin) {
+    return (
+      <Container className="py-24">
+        <p className="eyebrow">403</p>
+        <h1 className="display mt-4 text-5xl">Admins only.</h1>
+        <p className="mt-4 text-[15px] text-ink-2">You&apos;re signed in as {user.email}, which doesn&apos;t have admin access.</p>
+      </Container>
+    );
+  }
   const sp = await searchParams;
   const tab = (typeof sp.tab === "string" ? sp.tab : "overview") as (typeof tabs)[number][0];
   const pays = payments();
@@ -34,7 +45,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       <aside className="border-b border-line bg-card md:border-b-0 md:border-r">
         <div className="px-6 py-6">
           <p className="eyebrow">Control centre</p>
-          <p className="mt-1 text-[13px] text-muted">Signed in as demo super-admin</p>
+          <p className="mt-1 truncate text-[13px] text-muted">{user.email} · super admin</p>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-4 md:flex-col">
           {tabs.map(([k, l]) => {
