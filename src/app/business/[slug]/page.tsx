@@ -3,15 +3,19 @@ import { notFound } from "next/navigation";
 import { ExternalLink, Phone, AtSign } from "lucide-react";
 import { businesses, getBusiness, typeLabel } from "@/lib/businesses";
 import { Container, Tag } from "@/components/ui";
+import { currentAccount } from "@/lib/auth";
+import { profiles } from "@/lib/profiles";
+import { ContactBusiness } from "@/components/contact-business";
 
-export function generateStaticParams() {
-  return businesses.map((b) => ({ slug: b.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function BusinessPage({ params }: PageProps<"/business/[slug]">) {
   const { slug } = await params;
   const b = getBusiness(slug);
   if (!b) notFound();
+  const [account, all] = await Promise.all([currentAccount(), profiles()]);
+  const owner = all.find((p) => p.claimSlug === b.slug && p.verify === "verified") ?? null;
+  const isOwner = !!account && owner?.id === account.uid;
 
   return (
     <>
@@ -24,7 +28,7 @@ export default async function BusinessPage({ params }: PageProps<"/business/[slu
             <span className="eyebrow">
               {typeLabel[b.type]} · {b.area}
             </span>
-            <Tag>Unclaimed · from public sources</Tag>
+            {owner ? <Tag tone="leaf">Verified owner on FOODGRID</Tag> : <Tag>Unclaimed · from public sources</Tag>}
             {b.catering && <Tag tone="leaf">Takes bulk / catering orders</Tag>}
           </div>
           <h1 className="font-semibold tracking-[-0.03em] mt-5 text-4xl md:text-8xl">{b.name}</h1>
@@ -110,21 +114,28 @@ export default async function BusinessPage({ params }: PageProps<"/business/[slu
             {b.address && <p className="pt-2 text-muted">{b.address}</p>}
           </div>
 
-          <div className="mt-8 flex flex-col gap-3">
-            <Link
-              href={`/catering?provider=${b.slug}`}
-              className="rounded-full bg-ink px-5 py-3 text-center text-[15px] text-paper hover:bg-chili transition-colors"
-            >
-              Plan catering
-            </Link>
-            <Link
-              href="/for-business"
-              className="rounded-full border border-ink px-5 py-3 text-center text-[15px] hover:bg-ink hover:text-paper transition-colors"
-            >
-              Own this business? Claim it
-            </Link>
+          <div className="mt-8 rounded-[20px] bg-surface p-5 shadow-card">
+            {isOwner ? (
+              <>
+                <p className="text-[15px] font-semibold">This is your kitchen</p>
+                <Link href="/dashboard" className="mt-3 block rounded-full bg-ink py-3 text-center text-[14px] font-medium text-white hover:bg-chili">Open your dashboard</Link>
+              </>
+            ) : (
+              <>
+                <p className="text-[15px] font-semibold">Message {b.name}</p>
+                <p className="mb-4 mt-1 text-[13px] text-muted">Ask for a quote, a custom order or to feed people for you.</p>
+                <ContactBusiness slug={b.slug} name={b.name} signedIn={!!account} />
+                <Link href={`/campaigns/request?business=${b.slug}`} className="mt-3 block text-center text-[13px] text-ink-2 underline-offset-4 hover:underline">
+                  Ask them to feed people on your behalf →
+                </Link>
+              </>
+            )}
           </div>
-        </aside>
+          {!owner && (
+            <Link href={`/onboarding?edit=1&next=/dashboard`} className="mt-3 block rounded-full border border-line px-5 py-3 text-center text-[14px] hover:border-ink">
+              Own {b.name}? Claim this listing
+            </Link>
+          )}        </aside>
       </Container>
     </>
   );

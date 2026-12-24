@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Clock3, Sparkles } from "lucide-react";
 import { businesses, typeLabel } from "@/lib/businesses";
-import { campaigns, rescueListings } from "@/lib/store";
+import { campaigns } from "@/lib/campaigns";
+import { stats as rescueStats } from "@/lib/leftovers";
 import { photos } from "@/lib/photos";
 import { Monogram } from "@/components/monogram";
 import { Progress } from "@/components/ui";
@@ -10,10 +11,10 @@ import { Progress } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [camps, rescue] = await Promise.all([campaigns(), rescueListings()]);
+  const [camps, rs] = await Promise.all([campaigns({}), rescueStats()]);
   const live = camps.find((c) => c.status === "funding") ?? null;
-  const pct = live ? Math.round((live.fundedMeals / live.targetMeals) * 100) : 0;
-  const openRescue = rescue.filter((r) => r.status === "open").length;
+  const pct = live ? Math.round((live.confirmedMeals / live.targetMeals) * 100) : 0;
+  const openRescue = rs.activeListings;
   const rated = businesses.filter((b) => b.google).slice(0, 3);
 
   return (
@@ -32,15 +33,15 @@ export default async function Home() {
                 <em className="text-chili">on one grid.</em>
               </h1>
               <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink-2">
-                Find restaurants, caterers and home chefs. Plan an event in one sentence. Fund meals for people who need them.
+                Order from restaurants, bakeries and home chefs. Send tonight's leftovers to verified NGOs instead of the bin. Fund meals that a restaurant cooks and serves.
               </p>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-3">
-              <Link href="/catering" className="group inline-flex items-center gap-2 rounded-full bg-chili px-6 py-3.5 text-[15px] font-medium text-white hover:bg-chili-ink transition-colors">
-                <Sparkles className="size-4" /> Plan catering with AI
+              <Link href="/discover" className="group inline-flex items-center gap-2 rounded-full bg-chili px-6 py-3.5 text-[15px] font-medium text-white hover:bg-chili-ink transition-colors">
+                <Sparkles className="size-4" /> Browse kitchens
               </Link>
-              <Link href="/discover" className="inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-[15px] font-medium text-ink hover:bg-canvas transition-colors">
-                Browse kitchens <ArrowRight className="size-4" />
+              <Link href="/rescue" className="inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-[15px] font-medium text-ink hover:bg-canvas transition-colors">
+                See tonight's leftovers <ArrowRight className="size-4" />
               </Link>
             </div>
           </div>
@@ -74,8 +75,8 @@ export default async function Home() {
         <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-line bg-line md:grid-cols-4">
           {[
             [String(businesses.length), "kitchens listed"],
-            [String(camps.reduce((s, c) => s + c.fundedMeals, 0)), "meals sponsored"],
-            [String(openRescue), "rescue pickups open"],
+            [String(rs.servingsRescued), "servings rescued"],
+            [String(openRescue), "leftover listings open"],
             ["Rs 0", "to list your kitchen"],
           ].map(([v, k]) => (
             <div key={k} className="bg-surface px-6 py-5">
@@ -126,7 +127,7 @@ export default async function Home() {
                 <div className="mt-auto pt-6">
                   <Progress value={pct} />
                   <p className="num mt-2 text-[13px] text-ink-2">
-                    {live.fundedMeals} of {live.targetMeals} meals · {pct}%
+                    {live.confirmedMeals} of {live.targetMeals} meals · {pct}%
                   </p>
                 </div>
               </>

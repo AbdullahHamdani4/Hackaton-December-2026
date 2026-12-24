@@ -21,6 +21,8 @@ type Match = {
 };
 type Brief = {
   meals: number | null;
+  quantity: number | null;
+  unit: string | null;
   totalBudget: number | null;
   perMealBudget: number | null;
   date: string | null;
@@ -30,7 +32,8 @@ type Brief = {
   dietary: string[];
   purpose: string | null;
 };
-type Result = { brief: Brief; checks: { missing: string[]; warnings: string[] }; matches: Match[]; source: string };
+type Missing = { field: string; question: string; options: string[] };
+type Result = { brief: Brief; checks: { missing: Missing[]; warnings: string[] }; matches: Match[]; source: string };
 
 const examples = [
   { label: "150-guest event", text: "I need 150 meals for an event on January 10. Total budget Rs 150,000, good-quality biryani delivered to Gulshan-e-Iqbal." },
@@ -108,7 +111,7 @@ export function CateringAgent() {
   const [requested, setRequested] = useState<Record<string, boolean>>({});
 
   async function run(input = text) {
-    if (input.trim().length < 10) return setError("Describe your event in a sentence or two.");
+    if (!input.trim()) return setError("Type what you need, e.g. \"food for 10 people on Saturday in DHA\".");
     setLoading(true);
     setError(null);
     setRes(null);
@@ -126,9 +129,9 @@ export function CateringAgent() {
 
   const briefCells = res
     ? ([
-        ["Meals", res.brief.meals?.toString() ?? null],
+        [res.brief.meals ? "People" : "Quantity", res.brief.meals?.toString() ?? (res.brief.quantity ? `${res.brief.quantity} ${res.brief.unit ?? ""}`.trim() : null)],
         ["Budget", res.brief.totalBudget ? rs(res.brief.totalBudget) : null],
-        ["Per meal", res.brief.perMealBudget ? rs(res.brief.perMealBudget) : null],
+        [res.brief.meals ? "Per person" : "Per item", res.brief.perMealBudget ? rs(res.brief.perMealBudget) : null],
         ["Date", res.brief.date ? new Date(res.brief.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null],
         ["Area", res.brief.location],
       ] as const)
@@ -221,9 +224,37 @@ export function CateringAgent() {
                   ))}
                 </div>
               )}
-              {(res.checks.missing.length > 0 || res.checks.warnings.length > 0) && (
-                <div className="mt-4 rounded-2xl bg-saffron-soft px-4 py-3 text-[14px] text-[#6b4a0e]">
-                  {res.checks.missing.length > 0 && <p>Add {res.checks.missing.join(", ")} for sharper results.</p>}
+              {res.checks.missing.length > 0 && (
+                <div className="mt-4 rounded-[20px] bg-surface p-5 shadow-card">
+                  <p className="text-[15px] font-semibold">{res.matches.length ? "Add these for better matches" : "A few details first"}</p>
+                  <div className="mt-4 space-y-4">
+                    {res.checks.missing.map((m) => (
+                      <div key={m.field}>
+                        <p className="text-[13px] text-ink-2">{m.question}</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {m.options.map((o) => (
+                            <button
+                              key={o}
+                              type="button"
+                              onClick={() => {
+                                const next = `${text.trim()}${text.trim() ? ", " : ""}${o}`;
+                                setText(next);
+                                run(next);
+                              }}
+                              className="rounded-full border border-line px-3 py-1.5 text-[13px] hover:border-ink hover:bg-canvas"
+                            >
+                              {o}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-4 text-[12px] text-muted">Tap an option or type it in the box above.</p>
+                </div>
+              )}
+              {res.checks.warnings.length > 0 && (
+                <div className="mt-3 rounded-2xl bg-saffron-soft px-4 py-3 text-[14px] text-[#6b4a0e]">
                   {res.checks.warnings.map((w) => (
                     <p key={w}>{w}</p>
                   ))}
@@ -232,6 +263,7 @@ export function CateringAgent() {
             </section>
 
             {/* Matches */}
+            {res.matches.length > 0 && (
             <section>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-[20px] font-semibold tracking-tight">Best matches</h2>
@@ -329,6 +361,7 @@ export function CateringAgent() {
                 ))}
               </ol>
             </section>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

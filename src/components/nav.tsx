@@ -8,9 +8,9 @@ import { Menu, X } from "lucide-react";
 
 export const navItems = [
   { href: "/discover", label: "Discover" },
-  { href: "/catering", label: "Catering agent" },
-  { href: "/campaigns", label: "Sponsor a meal" },
-  { href: "/rescue", label: "Food rescue" },
+  { href: "/rescue", label: "Leftovers" },
+  { href: "/campaigns", label: "Feed people" },
+  { href: "/catering", label: "Order with AI" },
 ];
 
 export function NavLinks() {
@@ -47,6 +47,7 @@ export function MobileMenu({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: 
 
   const links = [
     ...navItems,
+    ...(signedIn ? [{ href: "/dashboard", label: "Dashboard" }, { href: "/chat", label: "Messages" }] : []),
     { href: "/for-business", label: "For kitchens" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
   ];

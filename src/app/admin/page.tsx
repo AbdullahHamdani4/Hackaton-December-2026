@@ -2,6 +2,10 @@ import Link from "next/link";
 import { businesses } from "@/lib/businesses";
 import { auditLog, campaigns, contributions, payments, quotes, rescueListings } from "@/lib/store";
 import { persistent } from "@/lib/db";
+import { profiles } from "@/lib/profiles";
+import { verifyAccountAction } from "./account-actions";
+import { AdminCampaignQueue } from "@/components/campaign-panels";
+import { pendingForAdmin } from "@/lib/campaigns";
 import { Container, Tag } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { campaignStatusAction, decideContributionAction, decidePaymentAction, evidenceAction, quoteStatusAction, rescueStatusAction } from "@/app/actions";
@@ -10,11 +14,10 @@ export const dynamic = "force-dynamic";
 
 const tabs = [
   ["overview", "Overview"],
+  ["accounts", "Verify accounts"],
   ["payments", "Subscriptions"],
-  ["sponsorships", "Sponsorships"],
   ["quotes", "Quote requests"],
   ["campaigns", "Campaigns"],
-  ["rescue", "Food rescue"],
   ["businesses", "Businesses"],
   ["audit", "Audit log"],
 ] as const;
@@ -34,7 +37,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   }
   const sp = await searchParams;
   const tab = (typeof sp.tab === "string" ? sp.tab : "overview") as (typeof tabs)[number][0];
-  const [pays, camps, rescue, contribs, qs, audit] = await Promise.all([payments(), campaigns(), rescueListings(), contributions(), quotes(), auditLog()]);
+  const [pays, camps, rescue, contribs, qs, audit, people] = await Promise.all([payments(), campaigns(), rescueListings(), contributions(), quotes(), auditLog(), profiles()]);
+  const pendingAccounts = people.filter((p) => p.role !== "user" && p.verify === "pending");
+  const queue = await pendingForAdmin();
   const pendingContribs = contribs.filter((c) => c.status === "pledged");
   const newQuotes = qs.filter((q) => q.status === "new");
   const approvedRevenue = pays.filter((p) => p.status === "approved").reduce((s, p) => s + p.amount, 0);
@@ -52,7 +57,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-4 md:flex-col">
           {tabs.map(([k, l]) => {
-            const count = k === "payments" ? pendingPays.length : k === "sponsorships" ? pendingContribs.length : k === "quotes" ? newQuotes.length : k === "campaigns" ? pendingCamps.length : k === "rescue" ? pendingRescue.length : 0;
+            const count = k === "accounts" ? pendingAccounts.length : k === "payments" ? pendingPays.length : k === "quotes" ? newQuotes.length : k === "campaigns" ? queue.campaigns.length + queue.pledges.length : 0;
             return (
               <Link
                 key={k}
@@ -92,6 +97,53 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             <p className="mt-4 text-[12px] text-muted">
               Platform revenue (subscriptions) and community contributions are tracked in separate ledgers and never combined.
             </p>
+          </>
+        )}
+
+        {tab === "accounts" && (
+          <>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Verify businesses & NGOs</h1>
+            <p className="mt-2 text-[14px] text-muted">Check the proof document, call the number if unsure. Only verified accounts can post leftovers, request food or launch campaigns.</p>
+            {people.filter((p) => p.role !== "user").length === 0 ? (
+              <p className="mt-10 text-[15px] text-muted">No business or NGO signups yet.</p>
+            ) : (
+              <ul className="mt-8 space-y-4">
+                {people
+                  .filter((p) => p.role !== "user")
+                  .sort((a, b) => (a.verify === "pending" ? -1 : 0) - (b.verify === "pending" ? -1 : 0))
+                  .map((p) => (
+                    <li key={p.id} className="grid gap-5 rounded-[20px] bg-surface p-5 shadow-card md:grid-cols-[160px_1fr_auto]">
+                      {p.proof ? (
+                        <a href={p.proof} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.proof} alt={`Proof from ${p.orgName}`} className="h-32 w-full rounded-xl object-cover" />
+                        </a>
+                      ) : (
+                        <div className="grid h-32 place-items-center rounded-xl bg-canvas text-[12px] text-muted">No proof</div>
+                      )}
+                      <div className="text-[14px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Tag tone={p.role === "ngo" ? "leaf" : "saffron"}>{p.role === "ngo" ? "NGO" : (p.kind ?? "business").replace("_", " ")}</Tag>
+                          <Tag tone={p.verify === "verified" ? "leaf" : p.verify === "rejected" ? "chili" : "line"}>{p.verify}</Tag>
+                        </div>
+                        <p className="mt-2 text-[17px] font-semibold">{p.orgName}</p>
+                        <p className="text-ink-2">{p.name} · {p.phone} · {p.email}</p>
+                        <p className="text-muted">{p.area}{p.address ? ` · ${p.address}` : ""}{p.regNumber ? ` · Reg/NTN ${p.regNumber}` : ""}</p>
+                        {p.claimSlug && <p className="mt-1 text-chili-ink">Claims listing: {businesses.find((b) => b.slug === p.claimSlug)?.name ?? p.claimSlug}</p>}
+                        {p.verifyNote && <p className="mt-1 text-muted">Note: {p.verifyNote}</p>}
+                      </div>
+                      {p.verify === "pending" && (
+                        <form action={verifyAccountAction} className="flex flex-col gap-2">
+                          <input type="hidden" name="id" value={p.id} />
+                          <input name="note" placeholder="Note (optional)" className="border-b border-line-strong bg-transparent py-1 text-[13px] outline-none" />
+                          <button name="decision" value="approve" className={btn}>Verify</button>
+                          <button name="decision" value="reject" className={`${btn} !border-chili text-chili hover:!bg-chili`}>Reject</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            )}
           </>
         )}
 
@@ -155,52 +207,6 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           </>
         )}
 
-        {tab === "sponsorships" && (
-          <>
-            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Meal sponsorships</h1>
-            <p className="mt-2 text-[14px] text-muted">Confirm each pledge against the bank statement. Only confirmed meals count toward a campaign.</p>
-            {contribs.length === 0 ? (
-              <p className="mt-10 text-[15px] text-muted">No sponsorships yet.</p>
-            ) : (
-              <table className="mt-8 w-full text-left text-[14px]">
-                <thead className="border-b border-ink">
-                  <tr className="eyebrow">
-                    <th className="py-3 font-normal">Sponsor</th>
-                    <th className="font-normal">Campaign</th>
-                    <th className="font-normal">Meals / amount</th>
-                    <th className="font-normal">Bank ref</th>
-                    <th className="text-right font-normal">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {contribs.map((c) => (
-                    <tr key={c.id}>
-                      <td className="py-4 pr-3">
-                        {c.name}
-                        <p className="text-[12px] text-muted">{c.email} · {new Date(c.at).toLocaleString("en-GB")}</p>
-                      </td>
-                      <td className="pr-3">{c.campaignTitle}</td>
-                      <td className="num">{c.meals} · Rs {c.amount.toLocaleString()}</td>
-                      <td className="num">{c.reference}</td>
-                      <td className="text-right">
-                        {c.status === "pledged" ? (
-                          <form action={decideContributionAction} className="inline-flex gap-2">
-                            <input type="hidden" name="id" value={c.id} />
-                            <button name="decision" value="confirm" className={btn}>Confirm</button>
-                            <button name="decision" value="reject" className={`${btn} !border-chili text-chili hover:!bg-chili`}>Reject</button>
-                          </form>
-                        ) : (
-                          <Tag tone={c.status === "confirmed" ? "leaf" : "chili"}>{c.status}</Tag>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </>
-        )}
-
         {tab === "quotes" && (
           <>
             <h1 className="font-semibold tracking-[-0.03em] text-3xl">Catering quote requests</h1>
@@ -241,85 +247,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
         {tab === "campaigns" && (
           <>
-            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Community campaigns</h1>
-            <table className="mt-8 w-full text-left text-[14px]">
-              <thead className="border-b border-ink">
-                <tr className="eyebrow">
-                  <th className="py-3 font-normal">Campaign</th>
-                  <th className="font-normal">Status</th>
-                  <th className="font-normal">Funded</th>
-                  <th className="text-right font-normal">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {camps.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-4 pr-4">
-                      <Link href={`/campaigns/${c.id}`} className="link-u">
-                        {c.title}
-                      </Link>
-                      <p className="text-[12px] text-muted">{c.organizer} · {c.location}</p>
-                    </td>
-                    <td><Tag>{c.status.replace("_", " ")}</Tag></td>
-                    <td className="num">{c.fundedMeals}/{c.targetMeals}{c.pledgedMeals ? ` (+${c.pledgedMeals})` : ""}</td>
-                    <td className="text-right">
-                      {c.status === "pending_verification" && (
-                        <form action={campaignStatusAction} className="inline-flex gap-2">
-                          <input type="hidden" name="id" value={c.id} />
-                          <button name="status" value="funding" className={btn}>Approve</button>
-                          <button name="status" value="rejected" className={`${btn} !border-chili text-chili hover:!bg-chili`}>Reject</button>
-                        </form>
-                      )}
-                      {(["ready", "preparing", "distribution"] as const).includes(c.status as "ready") && (
-                        <form action={campaignStatusAction}>
-                          <input type="hidden" name="id" value={c.id} />
-                          <button name="status" value={{ ready: "preparing", preparing: "distribution", distribution: "completed" }[c.status as "ready"]} className={btn}>
-                            {{ ready: "Mark preparing", preparing: "Mark distributing", distribution: "Mark completed" }[c.status as "ready"]}
-                          </button>
-                        </form>
-                      )}
-                      {c.status !== "pending_verification" && c.status !== "rejected" && (
-                        <form action={evidenceAction} className="mt-2 inline-flex gap-2">
-                          <input type="hidden" name="id" value={c.id} />
-                          <input name="label" placeholder="Add verified evidence…" className="w-44 border-b border-line-strong bg-transparent py-1 text-[12px] outline-none" />
-                          <button className={btn}>Add</button>
-                        </form>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-
-        {tab === "rescue" && (
-          <>
-            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Food rescue</h1>
-            <ul className="mt-8 divide-y divide-line border-y border-line">
-              {rescue.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 py-4 text-[14px]">
-                  <div>
-                    <p>{r.food}</p>
-                    <p className="text-[12px] text-muted">
-                      {r.kitchen} · {r.area}
-                      {r.contact && ` · ${r.contact}`}{r.requestedBy && ` · requested by ${r.requestedBy}`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Tag>{r.status}</Tag>
-                    {(r.status === "requested" || r.status === "approved") && (
-                      <form action={rescueStatusAction}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <button name="status" value={r.status === "requested" ? "approved" : "collected"} className={btn}>
-                          {r.status === "requested" ? "Approve pickup" : "Confirm collected"}
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Campaigns & payments to confirm</h1>
+            <p className="mt-2 text-[14px] text-muted">Approve restaurant campaigns before they go public. Confirm each meal payment against the NayaPay statement.</p>
+            <div className="mt-8"><AdminCampaignQueue /></div>
           </>
         )}
 

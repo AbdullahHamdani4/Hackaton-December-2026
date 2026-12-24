@@ -31,6 +31,12 @@ export async function SiteHeader() {
           </Link>
           {user ? (
             <div className="hidden items-center gap-3 md:flex">
+              <Link href="/chat" className="rounded-full px-3 py-2 text-[14px] text-ink-2 hover:bg-canvas-2 hover:text-ink">
+                Messages
+              </Link>
+              <Link href="/dashboard" className="rounded-full px-3 py-2 text-[14px] text-ink-2 hover:bg-canvas-2 hover:text-ink">
+                Dashboard
+              </Link>
               {user.isAdmin && (
                 <Link href="/admin" className="rounded-full px-3 py-2 text-[14px] text-ink-2 hover:bg-canvas-2 hover:text-ink">
                   Admin

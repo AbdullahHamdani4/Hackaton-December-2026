@@ -8,9 +8,12 @@ export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 // ---------- 1. Parse: Gemini turns free text into a structured brief ----------
 
 export const Brief = z.object({
-  meals: z.number().int().positive().nullable(),
-  totalBudget: z.number().positive().nullable(),
-  perMealBudget: z.number().positive().nullable(),
+  meals: z.number().nullable(), // people / servings
+  quantity: z.number().nullable(), // item count when not "people", e.g. 10 cookies
+  unit: z.string().nullable(), // "people" | "pieces" | "kg" | "boxes" …
+  kind: z.enum(["meal", "bakery", "unclear"]).nullable(),
+  totalBudget: z.number().nullable(),
+  perMealBudget: z.number().nullable(),
   date: z.string().nullable(),
   time: z.string().nullable(),
   location: z.string().nullable(),
@@ -20,61 +23,93 @@ export const Brief = z.object({
   purpose: z.string().nullable(),
   priorities: z.array(z.string()),
   delivery: z.boolean().nullable(),
+  understood: z.boolean(), // false when the text isn't a food request at all
 });
 export type Brief = z.infer<typeof Brief>;
+
+export const emptyBrief = (): Brief => ({
+  meals: null, quantity: null, unit: null, kind: null, totalBudget: null, perMealBudget: null, date: null, time: null,
+  location: null, cuisine: [], dishes: [], dietary: [], purpose: null, priorities: [], delivery: null, understood: false,
+});
 
 const schema = {
   type: Type.OBJECT,
   properties: {
-    meals: { type: Type.INTEGER, nullable: true, description: "Number of meals/servings/guests" },
+    meals: { type: Type.NUMBER, nullable: true, description: "Number of people/guests/servings to feed, if stated" },
+    quantity: { type: Type.NUMBER, nullable: true, description: "Item count if the order is items not people, e.g. 10 (cookies), 2 (cakes), 5 (kg)" },
+    unit: { type: Type.STRING, nullable: true, description: "people, pieces, kg, boxes, cakes, etc." },
+    kind: { type: Type.STRING, nullable: true, enum: ["meal", "bakery", "unclear"], description: "bakery for cakes/cookies/bread/sweets/desserts; meal for cooked food" },
     totalBudget: { type: Type.NUMBER, nullable: true, description: "Total budget in PKR" },
-    perMealBudget: { type: Type.NUMBER, nullable: true, description: "Per-meal budget in PKR if stated" },
-    date: { type: Type.STRING, nullable: true, description: "Event date as YYYY-MM-DD if inferable" },
+    perMealBudget: { type: Type.NUMBER, nullable: true, description: "Per-person or per-item budget in PKR if stated" },
+    date: { type: Type.STRING, nullable: true, description: "Date as YYYY-MM-DD if inferable (resolve 'Saturday', 'tomorrow')" },
     time: { type: Type.STRING, nullable: true },
     location: { type: Type.STRING, nullable: true, description: "Delivery area/neighbourhood in Karachi" },
     cuisine: { type: Type.ARRAY, items: { type: Type.STRING } },
-    dishes: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Specific dishes requested, e.g. biryani" },
+    dishes: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Specific foods requested, e.g. biryani, chocolate chip cookies" },
     dietary: { type: Type.ARRAY, items: { type: Type.STRING } },
     purpose: { type: Type.STRING, nullable: true },
-    priorities: { type: Type.ARRAY, items: { type: Type.STRING }, description: "e.g. quality, punctuality, price" },
+    priorities: { type: Type.ARRAY, items: { type: Type.STRING } },
     delivery: { type: Type.BOOLEAN, nullable: true },
+    understood: { type: Type.BOOLEAN, description: "false if the text is not a food order/request at all (e.g. '.', 'hi', gibberish)" },
   },
-  required: ["meals", "totalBudget", "perMealBudget", "date", "time", "location", "cuisine", "dishes", "dietary", "purpose", "priorities", "delivery"],
+  required: ["meals", "quantity", "unit", "kind", "totalBudget", "perMealBudget", "date", "time", "location", "cuisine", "dishes", "dietary", "purpose", "priorities", "delivery", "understood"],
 };
 
+const pos = (n: number | null) => (n != null && Number.isFinite(n) && n > 0 ? n : null);
+
+/** Never throws for bad input: returns an empty brief so the UI can ask what's missing. */
 export async function parseRequest(text: string): Promise<Brief> {
+  if (text.replace(/[^a-z0-9\u0600-\u06FF\u0900-\u097F]/gi, "").length < 2) return emptyBrief();
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("AI is not configured (missing GEMINI_API_KEY)");
   const ai = new GoogleGenAI({ apiKey: key });
   const today = new Date().toISOString().slice(0, 10);
   const res = await ai.models.generateContent({
     model: GEMINI_MODEL,
-    contents: `Today is ${today}. Extract a catering brief from this customer request in Karachi, Pakistan. Amounts are PKR ("Rs", "k" = thousand, "lakh" = 100,000). Only extract what is stated or clearly implied; use null / empty arrays otherwise. Never invent values.\n\nRequest:\n"""${text}"""`,
+    contents: `Today is ${today}. A customer in Karachi, Pakistan typed a food request (may be English, Roman Urdu or Urdu). Extract it. Amounts are PKR ("Rs", "k" = thousand, "lakh" = 100,000). "10 bando ka khana" = meals 10. Only extract what is stated or clearly implied; use null / empty arrays otherwise. Never invent values.\n\nRequest:\n"""${text}"""`,
     config: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
   });
-  const parsed = Brief.parse(JSON.parse(res.text ?? "{}"));
-  if (!parsed.perMealBudget && parsed.totalBudget && parsed.meals) {
-    parsed.perMealBudget = Math.round(parsed.totalBudget / parsed.meals);
-  }
-  return parsed;
+  const raw = Brief.safeParse(JSON.parse(res.text ?? "{}"));
+  if (!raw.success) return emptyBrief();
+  const b = raw.data;
+  b.meals = pos(b.meals) && Math.round(b.meals!);
+  b.quantity = pos(b.quantity);
+  b.totalBudget = pos(b.totalBudget);
+  b.perMealBudget = pos(b.perMealBudget);
+  const n = b.meals ?? b.quantity;
+  if (!b.perMealBudget && b.totalBudget && n) b.perMealBudget = Math.round(b.totalBudget / n);
+  return b;
 }
 
-// ---------- 2. Validate: missing / contradictory info ----------
+// ---------- 2. Validate: exactly what's missing, with tap-able options ----------
+
+export type Missing = { field: string; question: string; options: string[] };
 
 export function checkBrief(b: Brief) {
-  const missing: string[] = [];
+  const missing: Missing[] = [];
   const warnings: string[] = [];
-  if (!b.meals) missing.push("number of meals");
-  if (!b.totalBudget && !b.perMealBudget) missing.push("budget");
-  if (!b.date) missing.push("event date");
-  if (!b.location) missing.push("delivery area");
-  if (b.date && new Date(b.date).getTime() < Date.now() - 86400_000) warnings.push("The event date looks like it is in the past.");
-  if (b.perMealBudget && b.perMealBudget < 150) warnings.push(`Rs ${b.perMealBudget} per meal is very low for cooked catering in Karachi — expect few or no matches.`);
-  if (b.totalBudget && b.perMealBudget && b.meals && Math.abs(b.totalBudget / b.meals - b.perMealBudget) > b.perMealBudget * 0.2)
-    warnings.push("Total budget and per-meal budget don't agree; using the per-meal figure.");
+  const bakery = b.kind === "bakery";
+  if (!b.understood && !b.dishes.length && !b.meals && !b.quantity) {
+    missing.push({ field: "food", question: "What would you like to order?", options: ["Biryani for a dawat", "Cake for a birthday", "Office lunch boxes", "Cookies / bakery items", "Karahi & BBQ"] });
+  } else if (!b.dishes.length && !b.cuisine.length) {
+    missing.push({ field: "food", question: "Which food?", options: bakery ? ["Chocolate chip cookies", "Birthday cake", "Brownies", "Bread & buns"] : ["Biryani", "Karahi", "BBQ", "Pulao", "Desi mix menu"] });
+  }
+  if (!b.meals && !b.quantity) {
+    missing.push(bakery
+      ? { field: "quantity", question: "How many?", options: ["6 pieces", "12 pieces", "24 pieces", "1 cake", "2 kg"] }
+      : { field: "people", question: "For how many people?", options: ["10 people", "25 people", "50 people", "100 people", "200 people"] });
+  }
+  if (!b.totalBudget && !b.perMealBudget) {
+    missing.push(bakery
+      ? { field: "budget", question: "What's your budget?", options: ["Rs 1,500", "Rs 3,000", "Rs 5,000", "Rs 10,000"] }
+      : { field: "budget", question: "Budget per person?", options: ["Rs 300 per person", "Rs 500 per person", "Rs 800 per person", "Rs 1,200 per person"] });
+  }
+  if (!b.date) missing.push({ field: "date", question: "When do you need it?", options: ["Today", "Tomorrow", "This Saturday", "Next week"] });
+  if (!b.location) missing.push({ field: "area", question: "Delivery area?", options: ["DHA", "Clifton", "Gulshan-e-Iqbal", "PECHS", "North Nazimabad", "Saddar"] });
+  if (b.date && new Date(b.date).getTime() < Date.now() - 86400_000) warnings.push("The date looks like it is in the past.");
+  if (!bakery && b.perMealBudget && b.perMealBudget < 150) warnings.push(`Rs ${b.perMealBudget} per person is very low for cooked food in Karachi — expect few matches.`);
   return { missing, warnings };
 }
-
 // ---------- 3. Rank: deterministic, transparent, data is the source of truth ----------
 
 export type Factor = { name: string; score: number; weight: number; note: string; confirmed: boolean };
@@ -97,7 +132,11 @@ export function rank(brief: Brief): Match[] {
   const loc = brief.location ? norm(brief.location) : null;
 
   const results = businesses
-    .filter((b) => b.type !== "bakery" || wanted.some((w) => /cake|dessert|sweet|bak/.test(w)))
+    .filter((b) =>
+      brief.kind === "bakery"
+        ? b.type === "bakery" || b.type === "home_chef"
+        : b.type !== "bakery" || wanted.some((w) => /cake|dessert|sweet|bak|cookie|brownie|bread/.test(w)),
+    )
     .map<Match>((b) => {
       const factors: Factor[] = [];
       const unconfirmed: string[] = [];
@@ -172,7 +211,7 @@ export function rank(brief: Brief): Match[] {
         factors,
         estimate: {
           perMeal,
-          total: perMeal && brief.meals ? perMeal * brief.meals : null,
+          total: perMeal && (brief.meals ?? brief.quantity) ? Math.round(perMeal * (brief.meals ?? brief.quantity)!) : null,
           basis: !perMeal
             ? "No public price — request a quotation"
             : dishPrice
