@@ -11,7 +11,7 @@ export function DashboardPanels({ role, verified, uid, slug }: { role: Role; ver
       ? [
           { href: "/rescue/new", label: "Post tonight's leftovers", icon: Plus, off: !verified },
           { href: "/campaigns/new", label: "Launch a feeding campaign", icon: HandHeart, off: !verified },
-          { href: "/chat", label: "Customer messages", icon: Utensils, off: false },
+          { href: "/chat", label: "Messages", icon: Utensils, off: false },
         ]
       : role === "ngo"
         ? [
@@ -19,9 +19,9 @@ export function DashboardPanels({ role, verified, uid, slug }: { role: Role; ver
             { href: "/chat", label: "Messages", icon: Utensils, off: false },
           ]
         : [
-            { href: "/discover", label: "Order from a kitchen", icon: Utensils, off: false },
-            { href: "/campaigns", label: "Fund meals for people", icon: HandHeart, off: false },
-            { href: "/catering", label: "Plan an order with AI", icon: Search, off: false },
+            { href: "/campaigns", label: "Fund a feeding campaign", icon: HandHeart, off: false },
+            { href: "/campaigns/request", label: "Ask a restaurant to feed people", icon: Utensils, off: false },
+            { href: "/rescue", label: "See tonight's leftovers", icon: Search, off: false },
           ];
   return (
     <>

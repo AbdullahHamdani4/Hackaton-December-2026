@@ -141,7 +141,7 @@ function MiniSubmit({ cls, children }: { cls: string; children: React.ReactNode 
   );
 }
 
-export function FundForm({ action, campaignId, mealPrice, remaining, bank, fixed }: { action: Action; campaignId: string; mealPrice: number; remaining: number; bank: { bank: string; title: string; account: string }; fixed?: boolean }) {
+export function FundForm({ action, campaignId, mealPrice, remaining, payTo, business, businessSlug, fixed }: { action: Action; campaignId: string; mealPrice: number; remaining: number; payTo: string | null; business: string; businessSlug: string; fixed?: boolean }) {
   const [state, run] = useActionState(action, null);
   const [meals, setMeals] = useState(fixed ? remaining : Math.min(1, remaining));
   const opts = [0.5, 1, 2, 5].filter((n) => n <= remaining);
@@ -183,10 +183,15 @@ export function FundForm({ action, campaignId, mealPrice, remaining, bank, fixed
         <p className="font-medium">
           1. Send <span className="num">Rs {amount.toLocaleString()}</span> to
         </p>
-        <dl className="num mt-1.5 space-y-0.5 text-ink-2">
-          <div>{bank.bank} · {bank.title}</div>
-          <div>Account {bank.account}</div>
-        </dl>
+        {payTo ? (
+          <p className="num mt-1.5 text-ink-2">{business} · {payTo}</p>
+        ) : (
+          <p className="mt-1.5 text-ink-2">
+            {business} hasn&apos;t added a payment account yet.{" "}
+            <a href={`/business/${businessSlug}`} className="font-medium text-chili underline">Message the restaurant for payment details</a>.
+          </p>
+        )}
+        <p className="mt-1.5 text-[12px] text-muted">You pay the restaurant directly. FOODGRID never holds the money.</p>
         <p className="mt-3 font-medium">2. Paste the transaction ID below</p>
       </div>
       <input name="txId" required minLength={4} placeholder="Transaction ID (e.g. NP12345678)" className={input} />
@@ -194,7 +199,7 @@ export function FundForm({ action, campaignId, mealPrice, remaining, bank, fixed
         <span className="num text-[22px] font-semibold">Rs {amount.toLocaleString()}</span>
         <Submit>{fixed ? "I've paid" : `Fund ${meals} meal${meals === 1 ? "" : "s"}`}</Submit>
       </div>
-      <p className="text-[11.5px] text-muted">Your meals fill the bar once FOODGRID confirms the transfer (usually within a few hours).</p>
+      <p className="text-[11.5px] text-muted">Your meals fill the bar once the restaurant confirms it received your transfer.</p>
       <Msg s={state} />
     </form>
   );

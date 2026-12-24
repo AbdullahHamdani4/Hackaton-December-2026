@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, PlayCircle } from "lucide-react";
 import { currentAccount } from "@/lib/auth";
-import { isVerified } from "@/lib/profiles";
-import { bankDetails } from "@/lib/plans";
+import { isVerified, profiles } from "@/lib/profiles";
 import { photos } from "@/lib/photos";
 import { getCampaign, pledgesFor, statusLabel } from "@/lib/campaigns";
 import { Container, Progress, Tag } from "@/components/ui";
@@ -27,7 +26,8 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[id
   const isPublic = c.kind === "public" && ["funding", "funded", "cooking", "distributed"].includes(c.status);
   if (!isPublic && !isOwner && !isRequester && !isAdmin) notFound();
 
-  const all = await pledgesFor(c.id);
+  const [all, people] = await Promise.all([pledgesFor(c.id), profiles()]);
+  const owner = people.find((p) => p.role === "business" && p.claimSlug === c.businessSlug && isVerified(p));
   const confirmed = all.filter((p) => p.status === "confirmed");
   const mine = me ? all.filter((p) => p.uid === me.uid && p.status !== "rejected") : [];
   const myMeals = mine.reduce((s, p) => s + p.meals, 0);
@@ -122,7 +122,7 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[id
             <div className="mt-6">
               {canFund ? (
                 <Gate id={`fund-${c.id}`} signedIn={!!me}>
-                  <FundForm action={pledgeAction} campaignId={c.id} mealPrice={c.mealPrice} remaining={remaining} bank={bankDetails} fixed={c.kind === "personal"} />
+                  <FundForm action={pledgeAction} campaignId={c.id} mealPrice={c.mealPrice} remaining={remaining} payTo={owner?.payout ?? null} business={c.businessName} businessSlug={c.businessSlug} fixed={c.kind === "personal"} />
                 </Gate>
               ) : (
                 <p className="text-[13.5px] text-ink-2">
@@ -166,7 +166,20 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[id
                 </div>
               )}
               {c.status === "pending_review" && <p className="mt-2 text-[13.5px] text-muted">Waiting for FOODGRID approval.</p>}
-              {c.status === "funding" && <p className="mt-2 text-[13.5px] text-muted">Cook once fully funded.</p>}
+              {c.status === "funding" && <p className="mt-2 text-[13.5px] text-muted">Cook once fully funded. Confirm each payment when it reaches your account.</p>}
+              {all.some((p) => p.status === "pending") && (
+                <ul className="mt-4 space-y-3 text-[13px]">
+                  {all.filter((p) => p.status === "pending").map((p) => (
+                    <li key={p.id}>
+                      <p className="num">{p.name || "Anonymous"} · {p.meals} meals · Rs {p.amount.toLocaleString()} · TxID {p.txId}</p>
+                      <div className="mt-1.5 flex gap-2">
+                        <MiniForm action={decidePledgeAction} fields={{ id: p.id, decision: "confirm" }} submit="Received" tone="chili" />
+                        <MiniForm action={decidePledgeAction} fields={{ id: p.id, decision: "reject" }} submit="Not received" tone="line" />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {c.status === "funded" && <div className="mt-4"><MiniForm action={advanceAction} fields={{ id: c.id, to: "cooking" }} submit="Start cooking" tone="chili" /></div>}
               {c.status === "cooking" && <div className="mt-4"><MiniForm action={advanceAction} fields={{ id: c.id, to: "distributed" }} submit="Mark as distributed" tone="chili" /></div>}
               {(c.status === "cooking" || c.status === "distributed") && (

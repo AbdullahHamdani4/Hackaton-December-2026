@@ -179,11 +179,21 @@ export async function reviewCampaignAction(_: State, f: FormData): Promise<State
 
 export async function decidePledgeAction(_: State, f: FormData): Promise<State> {
   try {
-    await requireAdmin();
+    await requirePledgeDecider(s(f, "id"));
     const p = await cm.decidePledge(s(f, "id"), s(f, "decision") === "confirm");
     touch(p.campaignId);
     return { ok: true, message: p.status === "confirmed" ? "Confirmed." : "Rejected." };
   } catch (e) {
     return err(e);
   }
+}
+
+async function requirePledgeDecider(pledgeId: string) {
+  const me = await currentAccount();
+  if (!me) throw new Error("Please sign in.");
+  if (me.isAdmin) return;
+  const pl = (await import("@/lib/db")).get;
+  const p = await pl<{ campaignId: string }>("pledges", pledgeId);
+  const c = p ? await cm.getCampaign(p.campaignId) : null;
+  if (!c || me.profile?.role !== "business" || me.profile.verify !== "verified" || me.profile.claimSlug !== c.businessSlug) throw new Error("Only the restaurant can confirm this payment.");
 }

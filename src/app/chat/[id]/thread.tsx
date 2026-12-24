@@ -142,7 +142,6 @@ export function ThreadView({ threadId, side, messages }: { threadId: string; sid
 
       {side !== "admin" && (
         <div className="mt-4 grid gap-3">
-          {side === "business" && <OfferForm threadId={threadId} />}
           <form ref={formRef} action={act} className="flex items-end gap-2">
             <input type="hidden" name="threadId" value={threadId} />
             <textarea name="text" rows={2} maxLength={2000} placeholder="Write a message…" className="min-h-[52px] flex-1 resize-none rounded-[18px] border border-line bg-surface px-4 py-3 text-[14px] outline-none focus:border-ink"

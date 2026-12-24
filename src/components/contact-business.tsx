@@ -6,7 +6,7 @@ import { Loader2, MessageCircle } from "lucide-react";
 import { Gate } from "./gate";
 import { startChatAction } from "@/app/chat/actions";
 
-const chips = ["for 10 people", "for 25 people", "for 50 people", "budget Rs 10,000", "budget Rs 25,000", "this Saturday", "delivery needed"];
+const chips = ["feed 10 people", "feed 25 people", "feed 50 people", "budget Rs 10,000", "budget Rs 25,000", "this Saturday", "send me a video"];
 
 export function ContactBusiness({ slug, name, signedIn }: { slug: string; name: string; signedIn: boolean }) {
   const [st, act, pending] = useActionState(startChatAction, null);
@@ -21,7 +21,7 @@ export function ContactBusiness({ slug, name, signedIn }: { slug: string; name: 
     const el = ta.current;
     if (!el) return;
     const cur = el.value.trim().replace(/[.,]+$/, "");
-    el.value = cur ? `${cur}, ${c}` : `Hi, I need food ${c}`;
+    el.value = cur ? `${cur}, ${c}` : `Hi, I want you to ${c}`;
     el.focus();
   };
 
@@ -33,7 +33,7 @@ export function ContactBusiness({ slug, name, signedIn }: { slug: string; name: 
           <h3 className="text-[16px] font-semibold">Message {name}</h3>
         </div>
         <input type="hidden" name="slug" value={slug} />
-        <textarea ref={ta} name="text" rows={3} maxLength={2000} placeholder="Hi, I need food for … people on … Budget Rs …"
+        <textarea ref={ta} name="text" rows={3} maxLength={2000} placeholder="Hi, I want to feed … people near … Budget Rs …"
           className="mt-3 w-full resize-none rounded-[14px] border border-line bg-canvas px-4 py-3 text-[14px] outline-none focus:border-ink" />
         <div className="mt-2 flex flex-wrap gap-1.5">
           {chips.map((c) => (

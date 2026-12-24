@@ -37,6 +37,7 @@ export async function onboardAction(_: State, f: FormData): Promise<State> {
     p.area = str(f, "area");
     p.address = str(f, "address");
     p.regNumber = str(f, "regNumber") || undefined;
+    p.payout = str(f, "payout").slice(0, 120) || undefined;
     p.proof = img(str(f, "proof"));
     p.logo = img(str(f, "logo"));
     if (!p.orgName || p.orgName.length < 2) return { ok: false, message: role === "ngo" ? "Enter your NGO's name." : "Enter your business name." };

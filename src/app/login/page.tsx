@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <em className="text-chili">the grid.</em>
         </h1>
         <p className="mt-6 max-w-sm text-[16px] leading-relaxed text-ink-2">
-          Sign in to request catering quotes, run meal campaigns, list surplus food or manage your kitchen.
+          Sign in to fund meals, rescue leftover food, run feeding campaigns or manage your kitchen.
         </p>
       </div>
       <div className="max-w-md md:pt-6">

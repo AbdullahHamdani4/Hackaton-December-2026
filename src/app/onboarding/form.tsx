@@ -124,6 +124,7 @@ export function OnboardForm({ next, defaultName, listings }: { next: string; def
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <input name="area" required placeholder="Area, e.g. Gulshan-e-Iqbal" className={input} />
+            {role === "business" && <input name="payout" placeholder="Account for campaign donations, e.g. JazzCash 03xx… (optional)" className={input} />}
             <input name="regNumber" required={role === "ngo"} placeholder={role === "ngo" ? "Registration number" : "NTN (optional)"} className={input} />
           </div>
           <input name="address" placeholder="Full address" className={input} />

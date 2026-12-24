@@ -17,7 +17,7 @@ const serif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "FOODGRID — Every meal counts",
   description:
-    "Discover Karachi food businesses, plan catering with an AI agent, sponsor community meals and rescue surplus food.",
+    "Karachi kitchens send leftover food to verified NGOs and cook funded meals for people in need.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

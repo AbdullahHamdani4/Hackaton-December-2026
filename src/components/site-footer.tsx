@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "./site-header";
 
 const cols = [
-  { t: "Eat", l: [["/discover", "Discover kitchens"], ["/catering", "Plan catering"]] },
+  { t: "Kitchens", l: [["/discover", "Discover kitchens"], ["/campaigns/request", "Feed people via a restaurant"]] },
   { t: "Give", l: [["/campaigns", "Sponsor a meal"], ["/rescue", "Food rescue"]] },
   { t: "Platform", l: [["/for-business", "For kitchens"], ["/login", "Sign in"]] },
 ];

@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Clock, MessageSquare, Pencil, ShieldCheck, ShieldAlert } from "lucide-react";
 import { requireAccount } from "@/lib/auth";
 import { getBusiness } from "@/lib/businesses";
-import { ordersForUser, threadsForBusiness, threadsForUser } from "@/lib/chat";
-import { Container, Tag } from "@/components/ui";
+import { threadsForBusiness, threadsForUser } from "@/lib/chat";
+import { Container } from "@/components/ui";
 import { DashboardPanels } from "./panels";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +15,9 @@ export default async function Dashboard() {
   const p = a.profile;
   const listing = p.claimSlug ? getBusiness(p.claimSlug) : null;
   const verified = p.role !== "user" && p.verify === "verified";
-  const [mine, incoming, orders] = await Promise.all([
+  const [mine, incoming] = await Promise.all([
     threadsForUser(a.uid),
     verified && p.claimSlug ? threadsForBusiness(p.claimSlug) : Promise.resolve([]),
-    ordersForUser(a.uid),
   ]);
   const threads = [...incoming, ...mine].sort((x, y) => (y.lastAt ?? "").localeCompare(x.lastAt ?? "")).slice(0, 6);
 
@@ -63,25 +62,6 @@ export default async function Dashboard() {
         <div className="space-y-6">
           <DashboardPanels role={p.role} verified={verified} uid={a.uid} slug={p.claimSlug ?? null} />
 
-          {orders.length > 0 && (
-            <section className="rounded-[20px] bg-surface p-6 shadow-card">
-              <h2 className="text-[18px] font-semibold tracking-tight">Your food orders</h2>
-              <ul className="mt-4 divide-y divide-line">
-                {orders.map((o) => (
-                  <li key={o.offer.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[14px]">
-                    <div>
-                      <Link href={`/chat/${o.threadId}`} className="font-medium hover:text-chili">{o.businessName}</Link>
-                      <p className="text-[12.5px] text-muted">{o.offer.items} · {o.offer.people} people · {o.offer.date}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="num">Rs {o.offer.price.toLocaleString()}</span>
-                      <Tag tone={o.offer.status === "completed" ? "leaf" : "saffron"}>{o.offer.status}</Tag>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
 
         <aside className="space-y-6">

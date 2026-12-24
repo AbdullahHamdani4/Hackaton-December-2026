@@ -10,7 +10,6 @@ export const navItems = [
   { href: "/discover", label: "Discover" },
   { href: "/rescue", label: "Leftovers" },
   { href: "/campaigns", label: "Feed people" },
-  { href: "/catering", label: "Order with AI" },
 ];
 
 export function NavLinks() {

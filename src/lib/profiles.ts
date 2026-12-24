@@ -19,7 +19,7 @@ export type Profile = {
   regNumber?: string; // NGO registration no. / business NTN (optional)
   proof?: string; // small data-URL image of a document, reviewed by admin
   logo?: string; // small data-URL image
-  claimSlug?: string; // listing this business claims
+  claimSlug?: string; payout?: string; // listing this business claims
   verify: VerifyStatus;
   verifyNote?: string;
   createdAt: string;

@@ -33,7 +33,7 @@ export default async function Home() {
                 <em className="text-chili">on one grid.</em>
               </h1>
               <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink-2">
-                Order from restaurants, bakeries and home chefs. Send tonight's leftovers to verified NGOs instead of the bin. Fund meals that a restaurant cooks and serves.
+                Restaurants and bakeries send tonight's leftovers to verified NGOs instead of the bin. Anyone can fund meals that a restaurant cooks and serves to people in need.
               </p>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-3">
@@ -52,14 +52,14 @@ export default async function Home() {
             {/* floating agent card */}
             <div className="absolute inset-x-5 bottom-5 rounded-2xl bg-surface p-5 shadow-lift md:inset-x-auto md:right-6 md:bottom-6 md:w-[340px]">
               <p className="flex items-center gap-2 text-[12px] font-medium text-chili">
-                <Sparkles className="size-3.5" /> Catering agent
+                <Sparkles className="size-3.5" /> Feeding campaign
               </p>
-              <p className="mt-2 text-[14px] leading-snug text-ink-2">“150 meals, Jan 10, Rs 150,000, biryani, Gulshan”</p>
+              <p className="mt-2 text-[14px] leading-snug text-ink-2">“Saturday we feed 30 people in Lyari”</p>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 {[
-                  ["150", "meals"],
-                  ["Rs 1,000", "per meal"],
-                  ["3", "matches"],
+                  ["30", "meals"],
+                  ["Rs 300", "per meal"],
+                  ["½", "meal min."],
                 ].map(([v, k]) => (
                   <div key={k} className="rounded-xl bg-canvas px-2 py-2.5">
                     <p className="num text-[15px] font-medium">{v}</p>
@@ -90,20 +90,20 @@ export default async function Home() {
       {/* WHAT YOU CAN DO — bento */}
       <section className="mx-auto mt-28 max-w-[1240px] px-5 md:px-8">
         <div className="max-w-2xl">
-          <p className="text-[13px] font-medium text-chili">One platform, four jobs</p>
+          <p className="text-[13px] font-medium text-chili">What you can do</p>
           <h2 className="mt-3 text-[36px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[44px]">
-            From a family dawat to a hundred meals for strangers.
+            Less food in the bin. More people fed.
           </h2>
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-6">
-          <Link href="/catering" className="group relative col-span-6 overflow-hidden rounded-[24px] bg-ink text-white md:col-span-4 md:row-span-2 lift">
+          <Link href="/campaigns/request" className="group relative col-span-6 overflow-hidden rounded-[24px] bg-ink text-white md:col-span-4 md:row-span-2 lift">
             <Image src={photos.catering.src} alt={photos.catering.alt} fill sizes="(min-width:768px) 66vw, 100vw" className="object-cover opacity-45 transition-transform duration-700 group-hover:scale-[1.03]" />
             <div className="relative flex h-full min-h-[380px] flex-col justify-end p-8 md:p-10">
-              <p className="text-[13px] font-medium text-saffron">AI catering agent</p>
-              <h3 className="mt-3 max-w-md text-[32px] font-semibold leading-[1.1] tracking-[-0.02em]">Describe the event. Get three kitchens that can actually do it.</h3>
-              <p className="mt-3 max-w-md text-[15px] text-white/75">Budget fit, menu match, reviews and capacity — with everything it couldn&apos;t confirm clearly marked.</p>
+              <p className="text-[13px] font-medium text-saffron">Feed people your way</p>
+              <h3 className="mt-3 max-w-md text-[32px] font-semibold leading-[1.1] tracking-[-0.02em]">Ask a restaurant near you to feed people for you.</h3>
+              <p className="mt-3 max-w-md text-[15px] text-white/75">Choose the kitchen, the number of people and your budget. They cook, serve, and send you a video.</p>
               <span className="mt-6 inline-flex items-center gap-2 text-[15px] font-medium">
-                Try it <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                Start a request <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </span>
             </div>
           </Link>
@@ -154,7 +154,7 @@ export default async function Home() {
             <div className="grid h-full sm:grid-cols-2">
               <div className="flex flex-col p-7">
                 <p className="text-[13px] font-medium text-muted">For kitchens</p>
-                <h3 className="mt-2 text-[24px] font-semibold tracking-tight">Get found. Get catering leads.</h3>
+                <h3 className="mt-2 text-[24px] font-semibold tracking-tight">Get found. Feed your area.</h3>
                 <p className="mt-2 text-[14px] text-ink-2">List free. Two promotions a month, free.</p>
                 <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[14px] font-medium">
                   See plans <ArrowRight className="size-4" />
@@ -179,7 +179,7 @@ export default async function Home() {
             {[
               ["Sourced listings", "Every kitchen links to where its information came from, and stays “Unclaimed” until the owner joins."],
               ["Separate ratings", "FOODGRID verified-order reviews and Google ratings are shown side by side — never merged."],
-              ["AI that admits gaps", "The catering agent labels capacity, availability and price as unconfirmed until a kitchen quotes."],
+              ["Verified on both sides", "Kitchens and NGOs upload proof and are checked before they can post, request or raise funds."],
               ["Labelled evidence", "Campaign proof says who checked it: the organiser, FOODGRID, or an independent verifier."],
             ].map(([t, d]) => (
               <li key={t}>

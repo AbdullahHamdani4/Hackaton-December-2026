@@ -123,7 +123,7 @@ export default async function BusinessPage({ params }: PageProps<"/business/[slu
             ) : (
               <>
                 <p className="text-[15px] font-semibold">Message {b.name}</p>
-                <p className="mb-4 mt-1 text-[13px] text-muted">Ask for a quote, a custom order or to feed people for you.</p>
+                <p className="mb-4 mt-1 text-[13px] text-muted">Ask them to feed people for you, or for payment details for a campaign.</p>
                 <ContactBusiness slug={b.slug} name={b.name} signedIn={!!account} />
                 <Link href={`/campaigns/request?business=${b.slug}`} className="mt-3 block text-center text-[13px] text-ink-2 underline-offset-4 hover:underline">
                   Ask them to feed people on your behalf →
