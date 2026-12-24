@@ -21,16 +21,16 @@ export async function SiteHeader() {
   const user = await currentUser();
   const initial = (user?.name ?? user?.email ?? "?").slice(0, 1).toUpperCase();
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-canvas/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-8 px-5 md:px-8">
+    <header className="sticky top-0 z-40 whitespace-nowrap border-b border-line/70 bg-canvas/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 md:px-8">
         <Logo />
         <NavLinks />
-        <div className="ml-auto flex items-center gap-3">
-          <Link href="/for-business" className="hidden rounded-full px-3 py-2 text-[14px] text-ink-2 hover:bg-canvas-2 hover:text-ink lg:block">
+        <div className="ml-auto flex items-center gap-1">
+          <Link href="/for-business" className="hidden rounded-full px-3 py-2 text-[14px] text-ink-2 hover:bg-canvas-2 hover:text-ink xl:block">
             For kitchens
           </Link>
           {user ? (
-            <div className="hidden items-center gap-3 md:flex">
+            <div className="hidden items-center gap-1 md:flex">
               <Link href="/chat" className="rounded-full px-3 py-2 text-[14px] text-ink-2 hover:bg-canvas-2 hover:text-ink">
                 Messages
               </Link>
