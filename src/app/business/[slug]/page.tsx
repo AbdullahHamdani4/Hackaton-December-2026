@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ExternalLink, Phone, AtSign } from "lucide-react";
+import { businesses, getBusiness, typeLabel } from "@/lib/businesses";
+import { Container, Tag } from "@/components/ui";
+
+export function generateStaticParams() {
+  return businesses.map((b) => ({ slug: b.slug }));
+}
+
+export default async function BusinessPage({ params }: PageProps<"/business/[slug]">) {
+  const { slug } = await params;
+  const b = getBusiness(slug);
+  if (!b) notFound();
+
+  return (
+    <>
+      <section className="border-b border-line">
+        <Container className="pb-12 pt-12 md:pt-16">
+          <Link href="/discover" className="link-u text-[13px] text-muted">
+            ← All kitchens
+          </Link>
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            <span className="eyebrow">
+              {typeLabel[b.type]} · {b.area}
+            </span>
+            <Tag>Unclaimed · from public sources</Tag>
+            {b.catering && <Tag tone="leaf">Takes bulk / catering orders</Tag>}
+          </div>
+          <h1 className="display mt-5 text-6xl md:text-8xl">{b.name}</h1>
+          <p className="mt-4 text-[18px] text-ink-2">{b.specialty}</p>
+        </Container>
+      </section>
+
+      <Container className="mt-12 grid gap-12 md:grid-cols-12">
+        <div className="space-y-12 md:col-span-7">
+          <section>
+            <h2 className="eyebrow">Known for</h2>
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {b.dishes.map((d, i) => (
+                <li key={d} className="flex items-baseline gap-5 py-3.5">
+                  <span className="num text-[12px] text-muted">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-[17px]">{d}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="eyebrow">Prices</h2>
+            {b.prices ? (
+              <p className="mt-4 text-[15px] leading-relaxed text-ink-2">{b.prices}</p>
+            ) : (
+              <p className="mt-4 text-[15px] text-muted">Not publicly listed. Ask the kitchen for a quote.</p>
+            )}
+            <p className="mt-2 text-[12px] text-muted">Publicly listed prices — may have changed. Not a FOODGRID quotation.</p>
+          </section>
+
+          {b.capacity && (
+            <section>
+              <h2 className="eyebrow">Orders & capacity</h2>
+              <p className="mt-4 text-[15px] text-ink-2">{b.capacity}</p>
+            </section>
+          )}
+        </div>
+
+        <aside className="md:col-span-5">
+          <div className="border border-ink bg-card">
+            <div className="border-b border-ink px-6 py-4">
+              <p className="eyebrow !text-ink">Reputation</p>
+            </div>
+            <div className="divide-y divide-line">
+              <div className="px-6 py-5">
+                <p className="text-[13px] text-muted">FOODGRID verified-order reviews</p>
+                <p className="mt-1 text-[15px]">None yet — reviews open after a completed order.</p>
+              </div>
+              <div className="px-6 py-5">
+                <p className="text-[13px] text-muted">Google</p>
+                {b.google ? (
+                  <p className="num mt-1 text-[26px]">
+                    ★ {b.google.rating.toFixed(1)}{" "}
+                    <span className="text-[14px] text-muted">from {b.google.reviews.toLocaleString()} reviews</span>
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[15px] text-muted">No Google listing found</p>
+                )}
+              </div>
+            </div>
+            <p className="border-t border-line px-6 py-3 text-[11px] text-muted">
+              Ratings from different sources are shown separately and never combined.
+            </p>
+          </div>
+
+          <div className="mt-6 space-y-3 text-[14px]">
+            {b.phone && (
+              <a href={`tel:${b.phone.replace(/[^+\d]/g, "")}`} className="flex items-center gap-3 hover:text-chili">
+                <Phone className="size-4" /> {b.phone}
+              </a>
+            )}
+            {b.instagram && (
+              <a href={b.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-chili">
+                <AtSign className="size-4" /> Instagram
+              </a>
+            )}
+            {b.sourceUrl && (
+              <a href={b.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-muted hover:text-chili">
+                <ExternalLink className="size-4" /> Source of this listing
+              </a>
+            )}
+            {b.address && <p className="pt-2 text-muted">{b.address}</p>}
+          </div>
+
+          <div className="mt-8 flex flex-col gap-3">
+            <Link
+              href={`/catering?provider=${b.slug}`}
+              className="rounded-full bg-ink px-5 py-3 text-center text-[15px] text-paper hover:bg-chili transition-colors"
+            >
+              Plan catering
+            </Link>
+            <Link
+              href="/for-business"
+              className="rounded-full border border-ink px-5 py-3 text-center text-[15px] hover:bg-ink hover:text-paper transition-colors"
+            >
+              Own this business? Claim it
+            </Link>
+          </div>
+        </aside>
+      </Container>
+    </>
+  );
+}
