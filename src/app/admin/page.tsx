@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { businesses } from "@/lib/businesses";
-import { allContributions, auditLog, campaigns, payments, rescueListings } from "@/lib/store";
+import { auditLog, campaigns, contributions, payments, quotes, rescueListings } from "@/lib/store";
+import { persistent } from "@/lib/db";
 import { Container, Tag } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { campaignStatusAction, decidePaymentAction, rescueStatusAction } from "@/app/actions";
+import { campaignStatusAction, decideContributionAction, decidePaymentAction, evidenceAction, quoteStatusAction, rescueStatusAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
 const tabs = [
   ["overview", "Overview"],
-  ["payments", "Payments"],
+  ["payments", "Subscriptions"],
+  ["sponsorships", "Sponsorships"],
+  ["quotes", "Quote requests"],
   ["campaigns", "Campaigns"],
   ["rescue", "Food rescue"],
   ["businesses", "Businesses"],
@@ -31,10 +34,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   }
   const sp = await searchParams;
   const tab = (typeof sp.tab === "string" ? sp.tab : "overview") as (typeof tabs)[number][0];
-  const pays = payments();
-  const camps = campaigns();
-  const rescue = rescueListings();
-  const contribs = allContributions();
+  const [pays, camps, rescue, contribs, qs, audit] = await Promise.all([payments(), campaigns(), rescueListings(), contributions(), quotes(), auditLog()]);
+  const pendingContribs = contribs.filter((c) => c.status === "pledged");
+  const newQuotes = qs.filter((q) => q.status === "new");
   const approvedRevenue = pays.filter((p) => p.status === "approved").reduce((s, p) => s + p.amount, 0);
   const pendingPays = pays.filter((p) => p.status === "pending");
   const pendingCamps = camps.filter((c) => c.status === "pending_verification");
@@ -46,10 +48,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <div className="px-6 py-6">
           <p className="eyebrow">Control centre</p>
           <p className="mt-1 truncate text-[13px] text-muted">{user.email} · super admin</p>
+          {!persistent() && <p className="mt-2 rounded-md bg-saffron-soft px-2 py-1 text-[11px] text-[#6b4a0e]">Storage: temporary memory. Add FIREBASE_SERVICE_ACCOUNT to save data.</p>}
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-4 md:flex-col">
           {tabs.map(([k, l]) => {
-            const count = k === "payments" ? pendingPays.length : k === "campaigns" ? pendingCamps.length : k === "rescue" ? pendingRescue.length : 0;
+            const count = k === "payments" ? pendingPays.length : k === "sponsorships" ? pendingContribs.length : k === "quotes" ? newQuotes.length : k === "campaigns" ? pendingCamps.length : k === "rescue" ? pendingRescue.length : 0;
             return (
               <Link
                 key={k}
@@ -73,11 +76,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                 ["Kitchens listed", businesses.length, "all unclaimed"],
                 ["Subscription revenue", `Rs ${approvedRevenue.toLocaleString()}`, "approved payments only"],
                 ["Pending payments", pendingPays.length, "awaiting verification"],
-                ["Meals sponsored", camps.reduce((s, c) => s + c.fundedMeals, 0), `${contribs.length} new this session · simulated`],
+                ["Meals funded", camps.reduce((s, c) => s + c.fundedMeals, 0), `${pendingContribs.length} pledges awaiting confirmation`],
                 ["Live campaigns", camps.filter((c) => c.status === "funding").length, `${pendingCamps.length} awaiting review`],
                 ["Rescue listings open", rescue.filter((r) => r.status === "open").length, `${pendingRescue.length} pickup requests`],
-                ["Completed distributions", camps.filter((c) => c.status === "completed").length, "campaigns"],
-                ["Pending admin actions", pendingPays.length + pendingCamps.length + pendingRescue.length, "across queues"],
+                ["Quote requests", qs.length, `${newQuotes.length} new`],
+                ["Pending admin actions", pendingPays.length + pendingContribs.length + newQuotes.length + pendingCamps.length + pendingRescue.length, "across queues"],
               ].map(([k, v, s]) => (
                 <div key={String(k)} className="bg-card p-5">
                   <p className="eyebrow">{k}</p>
@@ -97,7 +100,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             <h1 className="font-semibold tracking-[-0.03em] text-3xl">Subscription payments</h1>
             <p className="mt-2 text-[14px] text-muted">Bank-transfer submissions. Plans activate only on approval.</p>
             {pays.length === 0 ? (
-              <p className="mt-10 text-[15px] text-muted">No submissions yet. Try one from “For business”.</p>
+              <p className="mt-10 text-[15px] text-muted">No submissions yet.</p>
             ) : (
               <ul className="mt-8 divide-y divide-line border-y border-line">
                 {pays.map((p) => (
@@ -152,6 +155,90 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           </>
         )}
 
+        {tab === "sponsorships" && (
+          <>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Meal sponsorships</h1>
+            <p className="mt-2 text-[14px] text-muted">Confirm each pledge against the bank statement. Only confirmed meals count toward a campaign.</p>
+            {contribs.length === 0 ? (
+              <p className="mt-10 text-[15px] text-muted">No sponsorships yet.</p>
+            ) : (
+              <table className="mt-8 w-full text-left text-[14px]">
+                <thead className="border-b border-ink">
+                  <tr className="eyebrow">
+                    <th className="py-3 font-normal">Sponsor</th>
+                    <th className="font-normal">Campaign</th>
+                    <th className="font-normal">Meals / amount</th>
+                    <th className="font-normal">Bank ref</th>
+                    <th className="text-right font-normal">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {contribs.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-4 pr-3">
+                        {c.name}
+                        <p className="text-[12px] text-muted">{c.email} · {new Date(c.at).toLocaleString("en-GB")}</p>
+                      </td>
+                      <td className="pr-3">{c.campaignTitle}</td>
+                      <td className="num">{c.meals} · Rs {c.amount.toLocaleString()}</td>
+                      <td className="num">{c.reference}</td>
+                      <td className="text-right">
+                        {c.status === "pledged" ? (
+                          <form action={decideContributionAction} className="inline-flex gap-2">
+                            <input type="hidden" name="id" value={c.id} />
+                            <button name="decision" value="confirm" className={btn}>Confirm</button>
+                            <button name="decision" value="reject" className={`${btn} !border-chili text-chili hover:!bg-chili`}>Reject</button>
+                          </form>
+                        ) : (
+                          <Tag tone={c.status === "confirmed" ? "leaf" : "chili"}>{c.status}</Tag>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+
+        {tab === "quotes" && (
+          <>
+            <h1 className="font-semibold tracking-[-0.03em] text-3xl">Catering quote requests</h1>
+            <p className="mt-2 text-[14px] text-muted">Sent from the AI catering agent. Contact the kitchen, then the customer.</p>
+            {qs.length === 0 ? (
+              <p className="mt-10 text-[15px] text-muted">No quote requests yet.</p>
+            ) : (
+              <ul className="mt-8 divide-y divide-line border-y border-line">
+                {qs.map((q) => (
+                  <li key={q.id} className="grid gap-4 py-5 md:grid-cols-[1fr_auto]">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Tag tone={q.status === "new" ? "saffron" : q.status === "contacted" ? "leaf" : "line"}>{q.status}</Tag>
+                        <span className="text-[12px] text-muted">{new Date(q.at).toLocaleString("en-GB")}</span>
+                      </div>
+                      <p className="mt-2 text-[16px]">
+                        <b>{q.name}</b> → {q.businessName}
+                      </p>
+                      <p className="num text-[13px] text-ink-2">
+                        {q.phone} · {q.email} · {q.meals ?? "?"} meals · {q.date ?? "no date"} · {q.area ?? "no area"}
+                        {q.estimate ? ` · est. Rs ${q.estimate.toLocaleString()}` : ""}
+                      </p>
+                      <p className="mt-2 text-[13px] text-muted">“{q.brief}”</p>
+                    </div>
+                    {q.status !== "closed" && (
+                      <form action={quoteStatusAction} className="flex items-start gap-2">
+                        <input type="hidden" name="id" value={q.id} />
+                        {q.status === "new" && <button name="status" value="contacted" className={btn}>Mark contacted</button>}
+                        <button name="status" value="closed" className={btn}>Close</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+
         {tab === "campaigns" && (
           <>
             <h1 className="font-semibold tracking-[-0.03em] text-3xl">Community campaigns</h1>
@@ -174,7 +261,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                       <p className="text-[12px] text-muted">{c.organizer} · {c.location}</p>
                     </td>
                     <td><Tag>{c.status.replace("_", " ")}</Tag></td>
-                    <td className="num">{c.fundedMeals}/{c.targetMeals}</td>
+                    <td className="num">{c.fundedMeals}/{c.targetMeals}{c.pledgedMeals ? ` (+${c.pledgedMeals})` : ""}</td>
                     <td className="text-right">
                       {c.status === "pending_verification" && (
                         <form action={campaignStatusAction} className="inline-flex gap-2">
@@ -183,10 +270,19 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                           <button name="status" value="rejected" className={`${btn} !border-chili text-chili hover:!bg-chili`}>Reject</button>
                         </form>
                       )}
-                      {c.status === "ready" && (
+                      {(["ready", "preparing", "distribution"] as const).includes(c.status as "ready") && (
                         <form action={campaignStatusAction}>
                           <input type="hidden" name="id" value={c.id} />
-                          <button name="status" value="preparing" className={btn}>Mark preparing</button>
+                          <button name="status" value={{ ready: "preparing", preparing: "distribution", distribution: "completed" }[c.status as "ready"]} className={btn}>
+                            {{ ready: "Mark preparing", preparing: "Mark distributing", distribution: "Mark completed" }[c.status as "ready"]}
+                          </button>
+                        </form>
+                      )}
+                      {c.status !== "pending_verification" && c.status !== "rejected" && (
+                        <form action={evidenceAction} className="mt-2 inline-flex gap-2">
+                          <input type="hidden" name="id" value={c.id} />
+                          <input name="label" placeholder="Add verified evidence…" className="w-44 border-b border-line-strong bg-transparent py-1 text-[12px] outline-none" />
+                          <button className={btn}>Add</button>
                         </form>
                       )}
                     </td>
@@ -207,7 +303,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                     <p>{r.food}</p>
                     <p className="text-[12px] text-muted">
                       {r.kitchen} · {r.area}
-                      {r.requestedBy && ` · requested by ${r.requestedBy}`}
+                      {r.contact && ` · ${r.contact}`}{r.requestedBy && ` · requested by ${r.requestedBy}`}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -258,11 +354,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         {tab === "audit" && (
           <>
             <h1 className="font-semibold tracking-[-0.03em] text-3xl">Audit log</h1>
-            {auditLog().length === 0 ? (
+            {audit.length === 0 ? (
               <p className="mt-8 text-[15px] text-muted">No admin actions yet.</p>
             ) : (
               <ul className="num mt-8 divide-y divide-line border-y border-line text-[13px]">
-                {auditLog().map((a) => (
+                {audit.map((a) => (
                   <li key={a.id} className="grid gap-2 py-3 md:grid-cols-[180px_140px_160px_1fr]">
                     <span className="text-muted">{new Date(a.at).toLocaleString("en-GB")}</span>
                     <span>{a.actor}</span>

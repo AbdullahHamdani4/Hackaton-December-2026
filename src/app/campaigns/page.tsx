@@ -21,8 +21,8 @@ const statusLabel: Record<string, string> = {
   draft: "Draft",
 };
 
-export default function Campaigns() {
-  const list = campaigns().filter((c) => c.status !== "rejected" && c.status !== "draft");
+export default async function Campaigns() {
+  const list = (await campaigns()).filter((c) => !["rejected", "draft", "pending_verification", "cancelled"].includes(c.status));
   return (
     <>
       <PageHead eyebrow="Sponsor a meal" title={<>Feed a neighbourhood, <em>one meal at a time.</em></>}>
@@ -30,7 +30,14 @@ export default function Campaigns() {
         Every campaign shows its evidence — and who verified it.
       </PageHead>
       <Container className="mt-10 grid gap-12 md:grid-cols-12">
-        <ul className="grid gap-5 sm:grid-cols-2 md:col-span-8">
+        <div className="md:col-span-8">
+        {list.length === 0 && (
+          <div className="rounded-[22px] bg-surface p-10 text-center shadow-card">
+            <p className="text-[18px] font-semibold">No live campaigns yet.</p>
+            <p className="mt-2 text-[14px] text-muted">Start one with the form — FOODGRID reviews it, then it opens for sponsors.</p>
+          </div>
+        )}
+        <ul className="grid gap-5 sm:grid-cols-2">
           {list.map((c, i) => {
             const pct = Math.round((c.fundedMeals / c.targetMeals) * 100);
             const img = [photos.plates, photos.catering, photos.rescue][i % 3];
@@ -41,7 +48,6 @@ export default function Campaigns() {
                     <Image src={img.src} alt="" fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
                     <div className="absolute left-4 top-4 flex gap-1.5">
                       <Tag tone={c.status === "completed" ? "leaf" : c.status === "pending_verification" ? "line" : "saffron"}>{statusLabel[c.status]}</Tag>
-                      <Tag>Demo</Tag>
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-6">
@@ -67,6 +73,7 @@ export default function Campaigns() {
             );
           })}
         </ul>
+        </div>
 
         <aside className="md:col-span-4">
           <div className="card p-6">

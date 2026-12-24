@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { QuoteForm } from "@/components/forms";
+import { quoteAction } from "@/app/actions";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowUp, Check, CircleAlert, CircleHelp, Loader2, Sparkles } from "lucide-react";
@@ -60,6 +62,40 @@ function ScoreRing({ value }: { value: number }) {
         />
       </svg>
       <span className="num absolute inset-0 grid place-items-center text-[17px] font-semibold">{value}</span>
+    </div>
+  );
+}
+
+const steps = ["Reading your request", "Pulling out meals, budget, date and area", "Checking kitchens' menus and prices", "Scoring and ranking the best matches"];
+
+function Thinking() {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const iv = setInterval(() => setT((x) => x + 1), 200);
+    return () => clearInterval(iv);
+  }, []);
+  // eases toward 95% over ~12s; jumps to done when the answer arrives
+  const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / 25))));
+  const step = Math.min(steps.length - 1, Math.floor(t / 12));
+  return (
+    <div className="mt-8 rounded-[22px] bg-surface p-6 shadow-card" role="status" aria-live="polite">
+      <div className="flex items-center justify-between text-[14px]">
+        <span className="flex items-center gap-2 font-medium">
+          <Loader2 className="size-4 animate-spin text-chili" /> {steps[step]}…
+        </span>
+        <span className="num text-muted">{pct}%</span>
+      </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-canvas-2">
+        <div className="h-full rounded-full bg-chili transition-[width] duration-200" style={{ width: `${pct}%` }} />
+      </div>
+      <ol className="mt-4 grid gap-1.5 text-[12.5px] sm:grid-cols-4">
+        {steps.map((s, i) => (
+          <li key={s} className={`flex items-center gap-1.5 ${i < step ? "text-leaf" : i === step ? "text-ink" : "text-muted"}`}>
+            {i < step ? <Check className="size-3.5" /> : <span className="size-1.5 rounded-full bg-current" />} {s}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-[12px] text-muted">Usually takes 5–15 seconds.</p>
     </div>
   );
 }
@@ -155,13 +191,7 @@ export function CateringAgent() {
         </p>
       )}
 
-      {loading && (
-        <div className="mt-10 grid gap-4 md:grid-cols-3" aria-hidden>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-48 animate-pulse rounded-[20px] bg-surface/70" />
-          ))}
-        </div>
-      )}
+      {loading && <Thinking />}
 
       <AnimatePresence>
         {res && (
@@ -272,17 +302,27 @@ export function CateringAgent() {
                         <p className="num mt-1 text-[28px] font-semibold leading-none">{rs(m.estimate.total)}</p>
                         {m.estimate.perMeal && <p className="num mt-1.5 text-[13px] text-ink-2">{rs(m.estimate.perMeal)} per meal</p>}
                         <p className="mt-3 text-[11.5px] leading-snug text-muted">{m.estimate.basis}</p>
-                        <button
-                          type="button"
-                          disabled={requested[m.slug]}
-                          onClick={() => setRequested((r) => ({ ...r, [m.slug]: true }))}
-                          className="mt-auto rounded-full bg-ink px-4 py-2.5 text-[14px] font-medium text-white hover:bg-chili disabled:bg-leaf transition-colors"
-                        >
-                          {requested[m.slug] ? "Quote requested" : "Request a quote"}
-                        </button>
-                        {requested[m.slug] && (
-                          <p className="mt-2 text-[11.5px] text-muted">Demo: this kitchen hasn&apos;t claimed its listing yet, so FOODGRID will reach out.</p>
-                        )}
+                        <div className="mt-auto pt-4">
+                          {requested[m.slug] ? (
+                            <QuoteForm
+                              action={quoteAction}
+                              slug={m.slug}
+                              brief={text}
+                              meals={res.brief.meals}
+                              date={res.brief.date}
+                              area={res.brief.location}
+                              estimate={m.estimate.total}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setRequested((r) => ({ ...r, [m.slug]: true }))}
+                              className="w-full rounded-full bg-ink px-4 py-2.5 text-[14px] font-medium text-white hover:bg-chili transition-colors"
+                            >
+                              Request a quote
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </motion.li>

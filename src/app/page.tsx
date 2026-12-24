@@ -9,10 +9,11 @@ import { Progress } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
-  const live = campaigns().find((c) => c.status === "funding") ?? campaigns()[0];
-  const pct = Math.round((live.fundedMeals / live.targetMeals) * 100);
-  const openRescue = rescueListings().filter((r) => r.status === "open").length;
+export default async function Home() {
+  const [camps, rescue] = await Promise.all([campaigns(), rescueListings()]);
+  const live = camps.find((c) => c.status === "funding") ?? null;
+  const pct = live ? Math.round((live.fundedMeals / live.targetMeals) * 100) : 0;
+  const openRescue = rescue.filter((r) => r.status === "open").length;
   const rated = businesses.filter((b) => b.google).slice(0, 3);
 
   return (
@@ -73,7 +74,7 @@ export default function Home() {
         <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-line bg-line md:grid-cols-4">
           {[
             [String(businesses.length), "kitchens listed"],
-            [String(campaigns().reduce((s, c) => s + c.fundedMeals, 0)), "meals sponsored"],
+            [String(camps.reduce((s, c) => s + c.fundedMeals, 0)), "meals sponsored"],
             [String(openRescue), "rescue pickups open"],
             ["Rs 0", "to list your kitchen"],
           ].map(([v, k]) => (
@@ -119,13 +120,22 @@ export default function Home() {
 
           <Link href="/campaigns" className="group col-span-6 flex flex-col rounded-[24px] bg-saffron-soft p-7 sm:col-span-3 md:col-span-2 lift">
             <p className="text-[13px] font-medium text-[#7a5310]">Sponsor a meal</p>
-            <h3 className="mt-2 text-[22px] font-semibold tracking-tight">{live.title}</h3>
-            <div className="mt-auto pt-6">
-              <Progress value={pct} />
-              <p className="num mt-2 text-[13px] text-ink-2">
-                {live.fundedMeals} of {live.targetMeals} meals · {pct}%
-              </p>
-            </div>
+            {live ? (
+              <>
+                <h3 className="mt-2 text-[22px] font-semibold tracking-tight">{live.title}</h3>
+                <div className="mt-auto pt-6">
+                  <Progress value={pct} />
+                  <p className="num mt-2 text-[13px] text-ink-2">
+                    {live.fundedMeals} of {live.targetMeals} meals · {pct}%
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-2 text-[22px] font-semibold tracking-tight">Fund meals for people who need them.</h3>
+                <p className="mt-auto pt-6 text-[14px] font-medium">Start the first campaign →</p>
+              </>
+            )}
           </Link>
 
           <Link href="/rescue" className="group relative col-span-6 overflow-hidden rounded-[24px] bg-leaf text-white md:col-span-3 lift">

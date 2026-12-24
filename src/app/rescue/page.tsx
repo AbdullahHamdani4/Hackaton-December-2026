@@ -13,8 +13,8 @@ function left(iso: string) {
   return m < 60 ? `${m} min left` : `${Math.floor(m / 60)} h ${m % 60} min left`;
 }
 
-export default function Rescue() {
-  const list = rescueListings();
+export default async function Rescue() {
+  const list = await rescueListings();
   return (
     <>
       <PageHead eyebrow="Food rescue" title={<>Surplus in. <em>Hunger out.</em></>}>
@@ -24,6 +24,12 @@ export default function Rescue() {
       </PageHead>
       <Container className="mt-10 grid gap-12 md:grid-cols-12">
         <ul className="divide-y divide-line border-y border-line md:col-span-8">
+          {list.length === 0 && (
+            <li className="py-10 text-center">
+              <p className="text-[18px] font-semibold">No surplus listed right now.</p>
+              <p className="mt-2 text-[14px] text-muted">Kitchens: list leftover safe food with the form and nearby NGOs can request it.</p>
+            </li>
+          )}
           {list.map((r) => (
             <li key={r.id} className="grid gap-5 py-7 md:grid-cols-[1fr_220px]">
               <div>
@@ -61,6 +67,7 @@ export default function Rescue() {
               <input name="food" required placeholder="What food? e.g. 30 servings chicken pulao" className={field} />
               <input name="quantity" required placeholder="Quantity" className={field} />
               <input name="area" required placeholder="Pickup area" className={field} />
+              <input name="contact" required placeholder="Contact phone for pickup" className={field} />
               <select name="storage" className={field} defaultValue="room">
                 <option value="room">Room temperature</option>
                 <option value="chilled">Chilled</option>

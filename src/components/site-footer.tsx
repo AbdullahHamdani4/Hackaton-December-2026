@@ -32,8 +32,8 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-[1240px] px-5 py-6 text-[12px] leading-relaxed text-white/45 md:px-8">
-          Made in Karachi. Listings are compiled from public sources and marked “Unclaimed” until the owner joins. Contributions
-          and payments in this build are simulated. Photography: Unsplash.
+          Made in Karachi. Listings are compiled from public sources and marked “Unclaimed” until the owner joins. Payments are by bank
+          transfer and verified by FOODGRID. Photography: Unsplash.
         </p>
       </div>
     </footer>

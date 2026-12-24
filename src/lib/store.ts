@@ -1,8 +1,8 @@
-// Demo data store (in-memory, server-side). Swappable for Firestore later:
-// every read/write goes through these functions only.
-// Campaigns, contributions, rescue listings and payments here are DEMO records.
+// FOODGRID data store. Real records only — no seeded demo data.
+// Every read/write goes through these functions; storage is src/lib/db.ts.
 
 import "server-only";
+import { get, list, put } from "./db";
 
 export type CampaignStatus =
   | "draft"
@@ -21,17 +21,31 @@ export type Campaign = {
   title: string;
   purpose: string;
   organizer: string;
+  ownerEmail: string | null;
   location: string;
   date: string;
   menu: string;
   mealPrice: number;
   targetMeals: number;
-  fundedMeals: number;
+  fundedMeals: number; // confirmed (payment verified by admin)
+  pledgedMeals: number; // pledged, awaiting payment confirmation
   status: CampaignStatus;
   evidence: { label: string; level: "organizer" | "platform_reviewed" | "independent" }[];
+  createdAt: string;
 };
 
-export type Contribution = { id: string; campaignId: string; name: string; meals: number; amount: number; at: string };
+export type Contribution = {
+  id: string;
+  campaignId: string;
+  campaignTitle: string;
+  name: string;
+  email: string | null;
+  meals: number;
+  amount: number;
+  reference: string;
+  status: "pledged" | "confirmed" | "rejected";
+  at: string;
+};
 
 export type RescueListing = {
   id: string;
@@ -43,13 +57,17 @@ export type RescueListing = {
   area: string;
   storage: "room" | "chilled" | "hot-hold";
   allergens: string;
+  contact: string;
+  ownerEmail: string | null;
   status: "open" | "requested" | "approved" | "collected" | "expired";
   requestedBy?: string;
+  createdAt: string;
 };
 
 export type PaymentSubmission = {
   id: string;
   business: string;
+  email: string | null;
   plan: string;
   amount: number;
   reference: string;
@@ -60,196 +78,172 @@ export type PaymentSubmission = {
   at: string;
 };
 
+export type QuoteRequest = {
+  id: string;
+  businessSlug: string;
+  businessName: string;
+  name: string;
+  email: string | null;
+  phone: string;
+  brief: string;
+  meals: number | null;
+  date: string | null;
+  area: string | null;
+  estimate: number | null;
+  status: "new" | "contacted" | "closed";
+  at: string;
+};
+
 export type AuditEntry = { id: string; actor: string; action: string; target: string; at: string; reason?: string };
 
-type DB = {
-  campaigns: Campaign[];
-  contributions: Contribution[];
-  rescue: RescueListing[];
-  payments: PaymentSubmission[];
-  audit: AuditEntry[];
-};
+const C = { campaigns: "campaigns", contributions: "contributions", rescue: "rescue", payments: "payments", quotes: "quotes", audit: "audit" };
 
-const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const now = () => new Date().toISOString();
+const byNewest = <T extends { at?: string; createdAt?: string }>(a: T, b: T) =>
+  (b.at ?? b.createdAt ?? "").localeCompare(a.at ?? a.createdAt ?? "");
 
-function seed(): DB {
-  return {
-    campaigns: [
-      {
-        id: "c-iftar-korangi",
-        title: "100 meals for daily-wage workers, Korangi",
-        purpose: "Hot lunch for daily-wage workers at the Korangi industrial area labour stand.",
-        organizer: "Demo organiser",
-        location: "Korangi Industrial Area",
-        date: "2027-01-10",
-        menu: "Chicken biryani + raita",
-        mealPrice: 350,
-        targetMeals: 100,
-        fundedMeals: 62,
-        status: "funding",
-        evidence: [],
-      },
-      {
-        id: "c-school-lyari",
-        title: "School lunch week, Lyari",
-        purpose: "Five days of lunch for a community school.",
-        organizer: "Demo organiser",
-        location: "Lyari",
-        date: "2027-01-18",
-        menu: "Daal chawal / chicken pulao",
-        mealPrice: 250,
-        targetMeals: 300,
-        fundedMeals: 115,
-        status: "funding",
-        evidence: [],
-      },
-      {
-        id: "c-winter-saddar",
-        title: "Winter night meals, Saddar",
-        purpose: "Night meals for people sleeping rough near Empress Market.",
-        organizer: "Demo organiser",
-        location: "Saddar",
-        date: "2026-12-20",
-        menu: "Nihari + naan",
-        mealPrice: 300,
-        targetMeals: 80,
-        fundedMeals: 80,
-        status: "completed",
-        evidence: [
-          { label: "Preparation photos (no faces)", level: "organizer" },
-          { label: "Meal count sheet — 80 packed", level: "platform_reviewed" },
-        ],
-      },
-    ],
-    contributions: [],
-    rescue: [
-      {
-        id: "r-1",
-        kitchen: "Demo bakery",
-        food: "Bread loaves & buns (baked this morning)",
-        quantity: "40 pieces",
-        preparedAt: hoursFromNow(-6),
-        collectBy: hoursFromNow(5),
-        area: "Bahadurabad",
-        storage: "room",
-        allergens: "Gluten, egg",
-        status: "open",
-      },
-      {
-        id: "r-2",
-        kitchen: "Demo caterer",
-        food: "Chicken pulao (event surplus, hot-held)",
-        quantity: "≈ 35 servings",
-        preparedAt: hoursFromNow(-2),
-        collectBy: hoursFromNow(2),
-        area: "Gulshan-e-Iqbal",
-        storage: "hot-hold",
-        allergens: "Dairy (raita separate)",
-        status: "open",
-      },
-      {
-        id: "r-3",
-        kitchen: "Demo restaurant",
-        food: "Daal & rice trays",
-        quantity: "20 servings",
-        preparedAt: hoursFromNow(-3),
-        collectBy: hoursFromNow(3),
-        area: "PECHS",
-        storage: "chilled",
-        allergens: "None declared",
-        status: "requested",
-        requestedBy: "Demo NGO",
-      },
-    ],
-    payments: [],
-    audit: [],
-  };
+// ---------- Campaigns ----------
+export const campaigns = async () => (await list<Campaign>(C.campaigns)).sort(byNewest);
+export const getCampaign = (id: string) => get<Campaign>(C.campaigns, id);
+
+export async function createCampaign(input: Omit<Campaign, "id" | "fundedMeals" | "pledgedMeals" | "status" | "evidence" | "createdAt">) {
+  return put(C.campaigns, { ...input, id: newId("c"), fundedMeals: 0, pledgedMeals: 0, status: "pending_verification", evidence: [], createdAt: now() } as Campaign);
 }
 
-const g = globalThis as unknown as { __foodgrid?: DB };
-const db = (): DB => (g.__foodgrid ??= seed());
-
-const id = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
-
-export const campaigns = () => db().campaigns;
-export const getCampaign = (cid: string) => db().campaigns.find((c) => c.id === cid) ?? null;
-export const contributionsFor = (cid: string) => db().contributions.filter((c) => c.campaignId === cid);
-export const allContributions = () => db().contributions;
-
-export function sponsor(cid: string, name: string, meals: number) {
-  const c = getCampaign(cid);
-  if (!c) throw new Error("Campaign not found");
-  if (c.status !== "funding" && c.status !== "published") throw new Error("This campaign is not accepting contributions");
-  if (!Number.isInteger(meals) || meals < 1 || meals > 500) throw new Error("Choose between 1 and 500 meals");
-  const remaining = c.targetMeals - c.fundedMeals;
-  if (meals > remaining) throw new Error(`Only ${remaining} meals remain`);
-  c.fundedMeals += meals;
-  if (c.fundedMeals >= c.targetMeals) c.status = "ready";
-  const entry = { id: id("ct"), campaignId: cid, name: name.trim().slice(0, 60) || "Anonymous", meals, amount: meals * c.mealPrice, at: new Date().toISOString() };
-  db().contributions.unshift(entry);
-  return { campaign: c, contribution: entry };
-}
-
-export function createCampaign(input: Omit<Campaign, "id" | "fundedMeals" | "status" | "evidence" | "organizer"> & { organizer: string }) {
-  const c: Campaign = { ...input, id: id("c"), fundedMeals: 0, status: "pending_verification", evidence: [] };
-  db().campaigns.unshift(c);
-  return c;
-}
-
-export const rescueListings = () => {
-  const now = Date.now();
-  for (const r of db().rescue) if (r.status === "open" && new Date(r.collectBy).getTime() < now) r.status = "expired";
-  return db().rescue;
-};
-
-export function requestRescue(rid: string, org: string) {
-  const r = rescueListings().find((x) => x.id === rid);
-  if (!r) throw new Error("Listing not found");
-  if (r.status !== "open") throw new Error("This listing is no longer open");
-  r.status = "requested";
-  r.requestedBy = org.trim().slice(0, 80) || "Unnamed organisation";
-  return r;
-}
-
-export function createRescue(input: Omit<RescueListing, "id" | "status">) {
-  if (new Date(input.collectBy).getTime() <= Date.now()) throw new Error("Collection deadline must be in the future");
-  const r: RescueListing = { ...input, id: id("r"), status: "open" };
-  db().rescue.unshift(r);
-  return r;
-}
-
-export function setRescueStatus(rid: string, status: RescueListing["status"]) {
-  const r = db().rescue.find((x) => x.id === rid);
-  if (!r) throw new Error("Listing not found");
-  r.status = status;
-  return r;
-}
-
-export const payments = () => db().payments;
-export function addPayment(p: Omit<PaymentSubmission, "id" | "status" | "at">) {
-  const entry: PaymentSubmission = { ...p, id: id("pay"), status: "pending", at: new Date().toISOString() };
-  db().payments.unshift(entry);
-  return entry;
-}
-export function decidePayment(pid: string, status: "approved" | "rejected", actor: string, reason?: string) {
-  const p = db().payments.find((x) => x.id === pid);
-  if (!p) throw new Error("Payment not found");
-  if (p.status !== "pending") throw new Error("Already decided");
-  p.status = status;
-  log(actor, `payment.${status}`, `${p.id} · ${p.business} · Rs ${p.amount}`, reason);
-  return p;
-}
-
-export function setCampaignStatus(cid: string, status: CampaignStatus, actor: string) {
-  const c = getCampaign(cid);
+export async function setCampaignStatus(id: string, status: CampaignStatus, actor: string) {
+  const c = await getCampaign(id);
   if (!c) throw new Error("Campaign not found");
   const prev = c.status;
   c.status = status;
-  log(actor, "campaign.status", `${c.id}: ${prev} → ${status}`);
+  await put(C.campaigns, c);
+  await log(actor, "campaign.status", `${c.title}: ${prev} → ${status}`);
   return c;
 }
 
-export const auditLog = () => db().audit;
-export function log(actor: string, action: string, target: string, reason?: string) {
-  db().audit.unshift({ id: id("a"), actor, action, target, reason, at: new Date().toISOString() });
+export async function addEvidence(id: string, label: string, actor: string) {
+  const c = await getCampaign(id);
+  if (!c) throw new Error("Campaign not found");
+  c.evidence.push({ label, level: "platform_reviewed" });
+  await put(C.campaigns, c);
+  await log(actor, "campaign.evidence", `${c.title}: ${label}`);
+}
+
+// ---------- Contributions (pledges → confirmed by admin after bank transfer) ----------
+export const contributions = async () => (await list<Contribution>(C.contributions)).sort(byNewest);
+export const contributionsFor = async (cid: string) => (await contributions()).filter((c) => c.campaignId === cid && c.status !== "rejected");
+
+export async function pledge(cid: string, name: string, email: string | null, meals: number, reference: string) {
+  const c = await getCampaign(cid);
+  if (!c) throw new Error("Campaign not found");
+  if (c.status !== "funding" && c.status !== "published") throw new Error("This campaign is not accepting contributions");
+  if (!Number.isInteger(meals) || meals < 1 || meals > 500) throw new Error("Choose between 1 and 500 meals");
+  const remaining = c.targetMeals - c.fundedMeals - c.pledgedMeals;
+  if (meals > remaining) throw new Error(remaining > 0 ? `Only ${remaining} meals remain` : "This campaign is fully pledged");
+  if (reference.length < 4) throw new Error("Enter the transaction / reference ID from your bank transfer");
+  const all = await contributions();
+  if (all.some((x) => x.reference.toLowerCase() === reference.toLowerCase() && x.status !== "rejected"))
+    throw new Error("This transaction ID has already been used");
+  c.pledgedMeals += meals;
+  await put(C.campaigns, c);
+  const entry: Contribution = {
+    id: newId("ct"),
+    campaignId: cid,
+    campaignTitle: c.title,
+    name: name.trim().slice(0, 60) || "Anonymous",
+    email,
+    meals,
+    amount: meals * c.mealPrice,
+    reference,
+    status: "pledged",
+    at: now(),
+  };
+  await put(C.contributions, entry);
+  return { campaign: c, contribution: entry };
+}
+
+export async function decideContribution(id: string, decision: "confirmed" | "rejected", actor: string) {
+  const ct = await get<Contribution>(C.contributions, id);
+  if (!ct) throw new Error("Contribution not found");
+  if (ct.status !== "pledged") throw new Error("Already decided");
+  const c = await getCampaign(ct.campaignId);
+  ct.status = decision;
+  await put(C.contributions, ct);
+  if (c) {
+    c.pledgedMeals = Math.max(0, c.pledgedMeals - ct.meals);
+    if (decision === "confirmed") c.fundedMeals += ct.meals;
+    if (c.fundedMeals >= c.targetMeals && (c.status === "funding" || c.status === "published")) c.status = "ready";
+    await put(C.campaigns, c);
+  }
+  await log(actor, `contribution.${decision}`, `${ct.name} · ${ct.meals} meals · Rs ${ct.amount} · ${ct.campaignTitle}`);
+}
+
+// ---------- Food rescue ----------
+export async function rescueListings() {
+  const all = (await list<RescueListing>(C.rescue)).sort(byNewest);
+  const t = Date.now();
+  for (const r of all) {
+    if (r.status === "open" && new Date(r.collectBy).getTime() < t) {
+      r.status = "expired";
+      await put(C.rescue, r);
+    }
+  }
+  return all;
+}
+
+export async function requestRescue(id: string, org: string) {
+  const r = await get<RescueListing>(C.rescue, id);
+  if (!r) throw new Error("Listing not found");
+  if (r.status !== "open" || new Date(r.collectBy).getTime() < Date.now()) throw new Error("This listing is no longer open");
+  r.status = "requested";
+  r.requestedBy = org.trim().slice(0, 80) || "Unnamed organisation";
+  return put(C.rescue, r);
+}
+
+export async function createRescue(input: Omit<RescueListing, "id" | "status" | "createdAt">) {
+  if (new Date(input.collectBy).getTime() <= Date.now()) throw new Error("Collection deadline must be in the future");
+  return put(C.rescue, { ...input, id: newId("r"), status: "open", createdAt: now() } as RescueListing);
+}
+
+export async function setRescueStatus(id: string, status: RescueListing["status"], actor: string) {
+  const r = await get<RescueListing>(C.rescue, id);
+  if (!r) throw new Error("Listing not found");
+  r.status = status;
+  await put(C.rescue, r);
+  await log(actor, "rescue.status", `${r.food} (${r.kitchen}) → ${status}`);
+  return r;
+}
+
+// ---------- Subscription payments ----------
+export const payments = async () => (await list<PaymentSubmission>(C.payments)).sort(byNewest);
+export async function addPayment(p: Omit<PaymentSubmission, "id" | "status" | "at">) {
+  return put(C.payments, { ...p, id: newId("pay"), status: "pending", at: now() } as PaymentSubmission);
+}
+export async function decidePayment(id: string, status: "approved" | "rejected", actor: string, reason?: string) {
+  const p = await get<PaymentSubmission>(C.payments, id);
+  if (!p) throw new Error("Payment not found");
+  if (p.status !== "pending") throw new Error("Already decided");
+  p.status = status;
+  await put(C.payments, p);
+  await log(actor, `payment.${status}`, `${p.business} · ${p.plan} · Rs ${p.amount}`, reason);
+  return p;
+}
+
+// ---------- Catering quote requests ----------
+export const quotes = async () => (await list<QuoteRequest>(C.quotes)).sort(byNewest);
+export async function addQuote(q: Omit<QuoteRequest, "id" | "status" | "at">) {
+  return put(C.quotes, { ...q, id: newId("q"), status: "new", at: now() } as QuoteRequest);
+}
+export async function setQuoteStatus(id: string, status: QuoteRequest["status"], actor: string) {
+  const q = await get<QuoteRequest>(C.quotes, id);
+  if (!q) throw new Error("Quote not found");
+  q.status = status;
+  await put(C.quotes, q);
+  await log(actor, "quote.status", `${q.name} → ${q.businessName}: ${status}`);
+}
+
+// ---------- Audit ----------
+export const auditLog = async () => (await list<AuditEntry>(C.audit)).sort(byNewest).slice(0, 200);
+export async function log(actor: string, action: string, target: string, reason?: string) {
+  await put(C.audit, { id: newId("a"), actor, action, target, reason, at: now() });
 }
